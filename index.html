@@ -1913,6 +1913,21 @@ const WORD_NUMBERS = {
 };
 
 const ZERO_LIGHT_REGEX = /\b(?:zero|light|lite|zuckerfrei|sugar\s*free|bez\s*cukru|ohne\s*zucker|pepsi\s*max|0\s*kcal|0\s*g\s*zucker|mineralwasser\s*lemon|rheinfels\s*lemon)\b/i;
+const LEXICON_MODIFIER_BLOCK_REGEX = /(?:,|\+|\b(?:ohne|mit|nur|extra|kein|keine|keinen|wenig|viel|dazu|und|plus|oder|bez|tylko|dodatk\w*|mniej|wiecej|więcej|z|ze)\b)/i;
+const VAGUE_BUTTER_REGEX = /\b(?:etwas|dunn|duenn|dünn|wenig|bisschen|hauch|troche|trochę|cienko)\b/i;
+const DAIRY_MIXIN_REGEX = /(?:müsli|muesli|musli|knusper|crunch|granola|ecke|frucht|schoko|stracciatella|vanille|honig|sirup|keks|owoc|smak|czekolad|wanili|miod|miód)/i;
+const LEXICON_IGNORE_TOKENS = new Set([
+  'gramm', 'gram', 'liter', 'stuck', 'stueck', 'scheibe', 'scheiben', 'portion', 'portionen',
+  'becher', 'glas', 'tasse', 'tassen', 'teller', 'flasche', 'flaschen', 'dose', 'dosen',
+  'wurfel', 'wuerfel', 'wurfeln', 'etwas', 'bisschen', 'sztuk', 'porcja', 'kromka', 'kromki',
+  'lyzka', 'lyzki', 'lyzeczka', 'lyzeczki', 'essloffel', 'teeloffel', 'gross', 'grosse',
+  'grosser', 'grosses', 'klein', 'kleine', 'kleiner', 'kleines', 'duzy', 'duza', 'duze',
+  'maly', 'mala', 'male', 'ein', 'eine', 'einer', 'einem', 'einen', 'der', 'die', 'das',
+  'zwei', 'drei', 'vier', 'funf', 'fuenf', 'sechs', 'sieben', 'acht', 'neun', 'zehn',
+  'halbe', 'halber', 'halbes', 'anderthalb', 'jeden', 'jedna', 'jedno', 'dwa', 'dwie',
+  'trzy', 'cztery', 'piec', 'szesc', 'pol', 'poltora', 'kcal', 'fett', 'natur', 'naturalny',
+  'frisch', 'gekocht', 'gegart', 'mager'
+]);
 
 let lastChefRecipes = [];
 
@@ -1948,8 +1963,32 @@ function stripExclusions(text) {
     .trim();
 }
 
+function hasFullMeaningfulTokenCoverage(rawText, lexiconEntry) {
+  if (!rawText || !lexiconEntry) return false;
+  const foldedInput = foldDiacritics(rawText)
+    .replace(/\d+(?:[.,]\d+)?\s*(?:%|g|gramm|gram|ml|l|liter|kcal|el|tl|x|mal)\b/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ');
+  const significantTokens = foldedInput.split(/\s+/).filter(tok => {
+    if (!tok || tok.length < 4 || /^\d+$/.test(tok)) return false;
+    return !LEXICON_IGNORE_TOKENS.has(tok);
+  });
+  if (significantTokens.length === 0) return true;
+
+  const entryCorpus = foldDiacritics([lexiconEntry.name, ...(lexiconEntry.kw || [])].join(' '));
+  const entryWords = entryCorpus.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+
+  return significantTokens.every(tok =>
+    entryCorpus.includes(tok) || entryWords.some(ew => ew.length >= 4 && (tok.includes(ew) || ew.includes(tok)))
+  );
+}
+
 function resolveSingleSegment(segText, parentMultiplier = 1) {
-  const norm = normalizeWordNumbers(stripExclusions(segText)).trim();
+  if (!segText || typeof segText !== 'string') return null;
+  if (LEXICON_MODIFIER_BLOCK_REGEX.test(segText) || LEXICON_MODIFIER_BLOCK_REGEX.test(foldDiacritics(segText))) {
+    return null;
+  }
+
+  const norm = normalizeWordNumbers(segText).trim();
   if (!norm) return null;
 
   const isZeroHint = ZERO_LIGHT_REGEX.test(norm);
@@ -1972,6 +2011,11 @@ function resolveSingleSegment(segText, parentMultiplier = 1) {
     bestEntry = FOOD_LEXICON.find(e => e.id === 'cola_zero') || null;
   }
   if (!bestEntry) return null;
+
+  // 100% Meaningful-Token Coverage Guard (verhindert z.B. "Chickenburger" -> "Salat/Gurke")
+  if (!hasFullMeaningfulTokenCoverage(segText, bestEntry)) {
+    return null;
+  }
 
   const qtyText = norm.replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').replace(/\s+/g, ' ').trim();
   const isEachModifier = /\b(?:je|jeweils|po)\b/.test(qtyText);
@@ -2048,43 +2092,29 @@ function resolveSingleSegment(segText, parentMultiplier = 1) {
 
 function resolveFromLexicon(rawInput) {
   if (!rawInput || typeof rawInput !== 'string') return null;
-  const cleaned = stripExclusions(rawInput).trim();
-  if (!cleaned) return null;
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
 
-  const primaryParts = cleaned.split(/(?:,|\+|\bund\b|\boraz\b|\bdazu\b)/i).map(s => s.trim()).filter(Boolean);
-  const finalSegments = [];
-  primaryParts.forEach(part => {
-    const subParts = part.split(/\b(?:mit|auf|z|ze)\b/i).map(s => s.trim()).filter(Boolean);
-    if (subParts.length > 1 && subParts.every(sp => resolveSingleSegment(sp, 1))) {
-      subParts.forEach(sp => finalSegments.push(sp));
-      return;
-    }
-    finalSegments.push(part);
-  });
-
-  if (finalSegments.length === 0) return null;
-  const components = [];
-  let activeParentCount = 1;
-
-  for (let i = 0; i < finalSegments.length; i++) {
-    const comp = resolveSingleSegment(finalSegments[i], activeParentCount);
-    if (!comp) return null;
-    if (i === 0 && comp.detectedCount > 1) activeParentCount = comp.detectedCount;
-    components.push(comp);
+  // Hard-Block 0.0s Fast-Path bei Modifier-, Kompositions- oder Ausschluss-Tokens -> Route direkt an Gemini 2.5 Flash
+  if (LEXICON_MODIFIER_BLOCK_REGEX.test(trimmed) || LEXICON_MODIFIER_BLOCK_REGEX.test(foldDiacritics(trimmed))) {
+    return null;
   }
 
-  const totals = components.reduce((acc, c) => {
-    acc.kcal += c.kcal; acc.prot += c.prot; acc.carbs += c.carbs; acc.fat += c.fat;
-    acc.fiber += c.fiber; acc.sugar += c.sugar; acc.addedSugar += numOr(c.addedSugar, 0); acc.naturalSugar += numOr(c.naturalSugar, 0);
-    return acc;
-  }, { kcal: 0, prot: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, addedSugar: 0, naturalSugar: 0 });
+  const singleComp = resolveSingleSegment(trimmed, 1);
+  if (!singleComp) return null;
 
   return {
-    mealName: components.map(c => c.name).join(' + '),
-    kcal: Math.round(totals.kcal), prot: Math.round(totals.prot), carbs: Math.round(totals.carbs),
-    fat: Math.round(totals.fat), fiber: Math.round(totals.fiber), sugar: Math.round(totals.sugar),
-    addedSugar: Math.round(totals.addedSugar), naturalSugar: Math.round(totals.naturalSugar),
-    components, source: 'Offline-Lexikon (0.0s)'
+    mealName: singleComp.name,
+    kcal: Math.round(singleComp.kcal),
+    prot: Math.round(singleComp.prot),
+    carbs: Math.round(singleComp.carbs),
+    fat: Math.round(singleComp.fat),
+    fiber: Math.round(singleComp.fiber),
+    sugar: Math.round(singleComp.sugar),
+    addedSugar: Math.round(numOr(singleComp.addedSugar, 0)),
+    naturalSugar: Math.round(numOr(singleComp.naturalSugar, 0)),
+    components: [singleComp],
+    source: 'Offline-Lexikon (0.0s)'
   };
 }
 
@@ -2106,36 +2136,77 @@ function findLexiconReference(componentName) {
   return best;
 }
 
+function computeDairyFruitSugarSplit(compName, mealTitle, grams, totalSugar, isLabel) {
+  const combinedText = `${compName} ${mealTitle}`;
+  const combinedFolded = foldDiacritics(combinedText);
+  const isPureAddedSugar = /zucker|wurfel|wuerfel|sirup|honig|marmelade|cukier|kostk/i.test(combinedFolded);
+  if (isPureAddedSugar) {
+    return { addedSugar: Math.round(totalSugar), naturalSugar: 0, naturalMatrix: false };
+  }
+
+  const isDairyCup = /joghurt|jogurt|quark|skyr|twarog|milch|mleko|latte|cappuccino|kefir|buttermilch|ayran/i.test(combinedFolded);
+  const isPlainFruit = /beeren|blaubeeren|erdbeeren|himbeeren|apfel|banane|obst|borowki|truskawki|maliny|jagody|jablko|banan/i.test(combinedFolded);
+  const hasSweetMixIn = DAIRY_MIXIN_REGEX.test(combinedText) || DAIRY_MIXIN_REGEX.test(combinedFolded);
+  const sugarPer100 = grams > 0 ? (totalSugar / grams) * 100 : 0;
+
+  // Gesüßte Milchprodukte / Müsli-Joghurt / Fruchtjoghurt ODER Etikett eines Milchprodukts mit > 6.5g Zucker/100g
+  if (isDairyCup && (hasSweetMixIn || (isLabel && sugarPer100 > 6.5))) {
+    const intrinsicSugar = Math.min(Math.round(totalSugar), Math.round((grams / 100) * 4.5));
+    const addedSugar = Math.max(0, Math.round(totalSugar) - intrinsicSugar);
+    return { addedSugar, naturalSugar: intrinsicSugar, naturalMatrix: false };
+  }
+
+  if (isDairyCup || isPlainFruit) {
+    return { addedSugar: 0, naturalSugar: Math.round(totalSugar), naturalMatrix: true };
+  }
+
+  return { addedSugar: 0, naturalSugar: 0, naturalMatrix: false };
+}
+
 function reconcileVisionComponents(rawVisionResult) {
   if (!rawVisionResult || typeof rawVisionResult !== 'object') throw new Error('Ungültiges Analyse-Objekt.');
 
   const mealTitle = String(rawVisionResult.mealName || rawVisionResult.name || 'Analysierte Mahlzeit').trim();
   const isLabel = Boolean(rawVisionResult.isNutritionLabel || rawVisionResult.isLabel);
-  const mealIsZeroLight = ZERO_LIGHT_REGEX.test(mealTitle);
+  const mealIsZeroLight = ZERO_LIGHT_REGEX.test(mealTitle) || ZERO_LIGHT_REGEX.test(foldDiacritics(mealTitle));
   const rawComps = Array.isArray(rawVisionResult.components) ? rawVisionResult.components : [];
+  const userNoteText = document.getElementById('mealTextInput')?.value || '';
+  const hasVagueButterNote = VAGUE_BUTTER_REGEX.test(userNoteText) || VAGUE_BUTTER_REGEX.test(foldDiacritics(userNoteText));
+
+  const topKcalRaw = rawVisionResult.kcal ?? rawVisionResult.calories;
+  const topProtRaw = rawVisionResult.prot ?? rawVisionResult.protein;
+  const topCarbsRaw = rawVisionResult.carbs;
+  const topFatRaw = rawVisionResult.fat;
+  const topSugarRaw = rawVisionResult.sugar;
+  const hasTopLevelLabelMacros = isLabel && topKcalRaw !== undefined && topKcalRaw !== null;
 
   if (rawComps.length === 0) {
-    const p = Math.max(0, numOr(rawVisionResult.prot ?? rawVisionResult.protein, 0));
-    const c = Math.max(0, numOr(rawVisionResult.carbs, 0));
-    const f = Math.max(0, numOr(rawVisionResult.fat, 0));
+    const p = Math.max(0, numOr(topProtRaw, 0));
+    const c = Math.max(0, numOr(topCarbsRaw, 0));
+    const f = Math.max(0, numOr(topFatRaw, 0));
     const fib = Math.max(0, numOr(rawVisionResult.fiber, 0));
-    const sug = Math.min(c, Math.max(0, numOr(rawVisionResult.sugar, 0)));
+    const sug = Math.min(c, Math.max(0, numOr(topSugarRaw, 0)));
     const atwater = p * 4 + c * 4 + f * 9 + fib * 2;
-    let rawK = Math.max(0, numOr(rawVisionResult.kcal ?? rawVisionResult.calories, atwater));
+    let rawK = Math.max(0, numOr(topKcalRaw, atwater));
     if (!mealIsZeroLight && atwater >= 25 && rawK > atwater * 3.4 && rawK < atwater * 4.8) rawK = rawK / 4.184;
+
+    const gramsRef = Math.max(1, Math.round(numOr(rawVisionResult.grams || rawVisionResult.weightG, 100)));
+    const sSplit = computeDairyFruitSugarSplit(mealTitle, mealTitle, gramsRef, sug, isLabel);
 
     return {
       mealName: mealTitle,
       kcal: (isLabel || mealIsZeroLight) ? Math.round(rawK) : Math.round(rawK * 0.5 + atwater * 0.5),
       prot: Math.round(p), carbs: Math.round(c), fat: Math.round(f), fiber: Math.round(fib), sugar: Math.round(sug),
-      addedSugar: 0, naturalSugar: 0, components: [],
+      addedSugar: sSplit.addedSugar, naturalSugar: sSplit.naturalSugar, naturalMatrix: sSplit.naturalMatrix,
+      components: [],
       source: isLabel ? 'Nährwert-Etikett (Ground Truth)' : (rawVisionResult.source || '3D Vision AI')
     };
   }
 
   const reconciled = rawComps.map(comp => {
     const name = String(comp.name || 'Zutat').trim();
-    const grams = Math.max(1, Math.round(numOr(comp.grams || comp.weightG, 100)));
+    const foldedName = foldDiacritics(name);
+    let grams = Math.max(1, Math.round(numOr(comp.grams || comp.weightG, 100)));
     let p = Math.max(0, numOr(comp.prot ?? comp.protein, 0));
     let c = Math.max(0, numOr(comp.carbs, 0));
     let f = Math.max(0, numOr(comp.fat, 0));
@@ -2143,18 +2214,23 @@ function reconcileVisionComponents(rawVisionResult) {
     let sug = Math.max(0, numOr(comp.sugar, 0));
     let kcal = Math.max(0, numOr(comp.kcal ?? comp.calories, 0));
 
-    const compIsZeroLight = mealIsZeroLight || ZERO_LIGHT_REGEX.test(name);
+    const compIsZeroLight = mealIsZeroLight || ZERO_LIGHT_REGEX.test(name) || ZERO_LIGHT_REGEX.test(foldedName);
     const isImmutableGroundTruth = isLabel || compIsZeroLight;
-    const isDairyOrFruit = /milch|latte|cappuccino|quark|skyr|joghurt|beeren|apfel|banane|obst|twarog|mleko/i.test(name);
-    const isPureAddedSugar = /zucker|wurfel|sirup|honig|marmelade|cukier|kostk/i.test(name);
 
     if (isImmutableGroundTruth) {
       sug = Math.min(c, sug);
       const atwaterRef = p * 4 + c * 4 + f * 9 + fib * 2;
       if (!compIsZeroLight && atwaterRef >= 25 && kcal > atwaterRef * 3.4 && kcal < atwaterRef * 4.8) kcal = kcal / 4.184;
     } else {
+      // Vage Butter-/Margarine-Kappung (~3g pro Brötchenhälfte, max 12g gesamt bei "etwas/dünn Butter")
+      if (/\b(?:butter|margarine|maslo)\b/i.test(foldedName) && (hasVagueButterNote || VAGUE_BUTTER_REGEX.test(foldedName)) && grams > 12) {
+        const scale = 12 / grams;
+        grams = 12;
+        p *= scale; c *= scale; f *= scale; fib *= scale; sug *= scale; kcal *= scale;
+      }
+
       const lexRef = findLexiconReference(name);
-      const isBreadedOrFried = /paniert|frittiert|schnitzel|schabowy|pommes|chips|sahne|creme/i.test(name);
+      const isBreadedOrFried = /paniert|frittiert|schnitzel|schabowy|pommes|chips|sahne|creme|walnuss|korner|koerner|nuss|samen|saaten/i.test(foldedName);
       if (lexRef && !isBreadedOrFried) {
         const factor = grams / 100;
         p = (lexRef.prot100 * factor) * 0.65 + p * 0.35;
@@ -2164,36 +2240,96 @@ function reconcileVisionComponents(rawVisionResult) {
         sug = (lexRef.sugar100 * factor) * 0.65 + sug * 0.35;
         if (lexRef.isLeanProtein) f = Math.min(f, (grams / 100) * 2.8);
       }
-      if (/bratfett|bratol|kochfett|pfannenol/i.test(name) && grams > 5) f = Math.min(f, 5.0);
+      if (/bratfett|bratol|kochfett|pfannenol/i.test(foldedName) && grams > 5) f = Math.min(f, 5.0);
       sug = Math.min(c, sug);
       const atwaterKcal = p * 4 + c * 4 + f * 9 + fib * 2;
       if (atwaterKcal >= 25 && kcal > atwaterKcal * 3.4 && kcal < atwaterKcal * 4.8) kcal = kcal / 4.184;
       kcal = kcal > 0 ? Math.round(atwaterKcal * 0.7 + kcal * 0.3) : Math.round(atwaterKcal);
     }
 
-    const alreadyHasUnit = /\(\d+\s*(?:g|ml)\)/i.test(name);
+    const rProt = Math.round(p);
+    const rCarbs = Math.round(c);
+    const rFat = Math.round(f);
+    const rFiber = Math.round(fib);
+    const rSugar = Math.min(rCarbs, Math.round(sug));
+    const rKcal = Math.round(kcal);
+    const sSplit = computeDairyFruitSugarSplit(name, mealTitle, grams, rSugar, isLabel);
+
+    const strippedBaseName = name.replace(/\s*\(\d+\s*(?:g|ml)\)/gi, '').trim();
     return {
-      name: alreadyHasUnit ? name : `${name} (${grams}g)`,
-      grams, kcal: Math.round(kcal),
-      prot: Math.round(p * 10) / 10, carbs: Math.round(c * 10) / 10, fat: Math.round(f * 10) / 10,
-      fiber: Math.round(fib * 10) / 10, sugar: Math.round(sug * 10) / 10,
-      addedSugar: isPureAddedSugar ? Math.round(sug * 10) / 10 : 0,
-      naturalSugar: (isDairyOrFruit && !isPureAddedSugar) ? Math.round(sug * 10) / 10 : 0
+      name: `${strippedBaseName} (${grams}g)`,
+      grams,
+      kcal: rKcal,
+      prot: rProt,
+      carbs: rCarbs,
+      fat: rFat,
+      fiber: rFiber,
+      sugar: rSugar,
+      addedSugar: sSplit.addedSugar,
+      naturalSugar: sSplit.naturalSugar,
+      naturalMatrix: sSplit.naturalMatrix
     };
   });
 
+  // QA Guard Upgrade 4: Bei isNutritionLabel === true und vorhandenen Top-Level-Labelwerten haben gedruckte Top-Level-Werte Vorrang
+  if (hasTopLevelLabelMacros) {
+    const lblP = Math.round(Math.max(0, numOr(topProtRaw, reconciled[0].prot)));
+    const lblC = Math.round(Math.max(0, numOr(topCarbsRaw, reconciled[0].carbs)));
+    const lblF = Math.round(Math.max(0, numOr(topFatRaw, reconciled[0].fat)));
+    const lblFib = Math.round(Math.max(0, numOr(rawVisionResult.fiber, reconciled[0].fiber)));
+    const lblSug = Math.min(lblC, Math.round(Math.max(0, numOr(topSugarRaw, reconciled[0].sugar))));
+    let lblKcal = Math.max(0, numOr(topKcalRaw, reconciled[0].kcal));
+    const atwLbl = lblP * 4 + lblC * 4 + lblF * 9 + lblFib * 2;
+    if (!mealIsZeroLight && atwLbl >= 25 && lblKcal > atwLbl * 3.4 && lblKcal < atwLbl * 4.8) lblKcal = lblKcal / 4.184;
+    lblKcal = Math.round(lblKcal);
+
+    const totalGrams = reconciled.reduce((s, x) => s + x.grams, 0) || 100;
+    const lblSplit = computeDairyFruitSugarSplit(mealTitle, mealTitle, totalGrams, lblSug, true);
+
+    if (reconciled.length === 1) {
+      reconciled[0].kcal = lblKcal;
+      reconciled[0].prot = lblP;
+      reconciled[0].carbs = lblC;
+      reconciled[0].fat = lblF;
+      reconciled[0].fiber = lblFib;
+      reconciled[0].sugar = lblSug;
+      reconciled[0].addedSugar = lblSplit.addedSugar;
+      reconciled[0].naturalSugar = lblSplit.naturalSugar;
+      reconciled[0].naturalMatrix = lblSplit.naturalMatrix;
+    }
+
+    return {
+      mealName: mealTitle || reconciled.map(r => r.name).join(' + '),
+      kcal: lblKcal, prot: lblP, carbs: lblC, fat: lblF, fiber: lblFib, sugar: lblSug,
+      addedSugar: lblSplit.addedSugar, naturalSugar: lblSplit.naturalSugar, naturalMatrix: lblSplit.naturalMatrix,
+      components: reconciled,
+      source: 'Nährwert-Etikett (Ground Truth)'
+    };
+  }
+
+  // Deterministic Bottom-Up Component Sync für alle Multi-Komponenten-Analysen
   const totals = reconciled.reduce((acc, item) => {
-    acc.kcal += item.kcal; acc.prot += item.prot; acc.carbs += item.carbs; acc.fat += item.fat;
-    acc.fiber += item.fiber; acc.sugar += item.sugar; acc.addedSugar += numOr(item.addedSugar, 0); acc.naturalSugar += numOr(item.naturalSugar, 0);
+    acc.kcal += item.kcal;
+    acc.prot += item.prot;
+    acc.carbs += item.carbs;
+    acc.fat += item.fat;
+    acc.fiber += item.fiber;
+    acc.sugar += item.sugar;
+    acc.addedSugar += numOr(item.addedSugar, 0);
+    acc.naturalSugar += numOr(item.naturalSugar, 0);
     return acc;
   }, { kcal: 0, prot: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, addedSugar: 0, naturalSugar: 0 });
 
   return {
     mealName: mealTitle || reconciled.map(r => r.name).join(' + '),
-    kcal: Math.round(totals.kcal), prot: Math.round(totals.prot), carbs: Math.round(totals.carbs),
-    fat: Math.round(totals.fat), fiber: Math.round(totals.fiber),
+    kcal: Math.round(totals.kcal),
+    prot: Math.round(totals.prot),
+    carbs: Math.round(totals.carbs),
+    fat: Math.round(totals.fat),
+    fiber: Math.round(totals.fiber),
     sugar: Math.min(Math.round(totals.carbs), Math.round(totals.sugar)),
-    addedSugar: Math.round(totals.addedSugar), naturalSugar: Math.round(totals.naturalSugar),
+    addedSugar: Math.round(totals.addedSugar),
+    naturalSugar: Math.round(totals.naturalSugar),
     components: reconciled,
     source: isLabel ? 'Nährwert-Etikett (Ground Truth)' : (rawVisionResult.source || '3D Vision Rigor')
   };
@@ -2342,11 +2478,15 @@ async function triggerMealAnalysis() {
     const langHint = state.lang === 'pl' ? 'Antworte auf Polnisch.' : 'Antworte auf Deutsch.';
     const prompt = `Du bist ein Ernährungs- & Label-OCR-Analyst. ${langHint}
 ${buildGlobalNutritionalRigorRules()}
-- Gedruckte Nährwerttabelle sichtbar? ZWINGEND "isNutritionLabel": true, NUR kcal (nie kJ), Zero/Light 1:1 übernehmen!
-- Foto + Zusatztext (z.B. "Mit 2 Würfel Zucker")? Sichtbares Getränk/Gericht unverändert lassen, Textzutat (2 Würfel = 7g, 28 kcal) separat addieren!
+DACH/PL PORTION & GEOMETRY RULES:
+- Open Bread Halves: Topped open roll halves (belegte Brötchenhälften / połówki bułki) = 0.5 roll each (~35g white roll half; ~40-42g walnut/seed/grain roll half at ~295 kcal/100g, ~10g fat/100g, ~44g carbs/100g). NEVER count 4 halves as 3-4 whole rolls!
+- Cold Cuts & Fast-Food: 1 thin slice cold-cut sausage/ham (Lyoner/Fleischwurst/Schinken/wędlina) = ~15-20g (4 slices = ~65-80g). Standard fast-food Chickenburger = ~135g (~310 kcal ohne Soße/Mayo, ~425 kcal mit Mayo).
+- Vague Butter Cap: "etwas/dünn Butter/Margarine" (trochę masła) = ~3g per roll half/slice (max 10-12g total, ~75-90 kcal), never 20g+.
+- Cooked Weight & Anti-Close-Up: Plate food is ALWAYS cooked weight (cooked rice/pasta ~130-150 kcal/100g, never dry ~350 kcal). Calibrate close-up photos via plate rim curvature (breakfast plate Ø 20cm vs dinner plate Ø 26cm) & roll diameter to prevent +35-50% close-up weight inflation.
+- Label vs Add-On: Printed nutrition table visible? MUST set "isNutritionLabel": true, ONLY kcal (never kJ), keep Zero/Light 1:1. Photo + text add-on ("Mit 2 Würfel Zucker")? Keep visible drink/food unchanged, add 2 sugar cubes (7g, 28 kcal) as separate component!
 Benutzer-Notiz: "${userText || 'Keine Textnotiz, analysiere das Bild.'}"
 Gib NUR JSON zurück:
-{"mealName":"Name","isNutritionLabel":true_or_false,"components":[{"name":"Zutat","grams":150,"kcal":180,"prot":25,"carbs":5,"fat":4,"fiber":1,"sugar":2}]}`;
+{"mealName":"Name","isNutritionLabel":true_or_false,"kcal":180,"prot":25,"carbs":5,"fat":4,"fiber":1,"sugar":2,"components":[{"name":"Zutat","grams":150,"kcal":180,"prot":25,"carbs":5,"fat":4,"fiber":1,"sugar":2}]}`;
 
     const rawResult = await callGeminiRequest(prompt, currentMealPhotoBase64, activeVisionController.signal);
     const reconciled = reconcileVisionComponents(rawResult);
