@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="CalSnap AI" />
-  <title>CalSnap AI v4.7.0 Enterprise</title>
+  <title>CalSnap AI v4.8.0 Enterprise</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
@@ -46,7 +46,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-teal-200 to-cyan-300 bg-clip-text text-transparent">CalSnap AI</h1>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v4.7.0</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v4.8.0</span>
           </div>
           <p id="headerSubTitle" data-i18n="headerSub" class="text-[11px] text-slate-400 leading-none">Enterprise Vision &amp; Metabolic Coach</p>
         </div>
@@ -73,7 +73,7 @@
   <main class="max-w-lg mx-auto px-3.5 pt-4 space-y-4">
 
     <!-- =================================================================== -->
-    <!-- TAB 1: TAGEBUCH, COACH & 3D VISION SCANNER                          -->
+    <!-- TAB 1: TAGEBUCH, COACH, BARCODE & 3D VISION SCANNER                 -->
     <!-- =================================================================== -->
     <section id="tab-diary" class="tab-content active space-y-4">
 
@@ -93,12 +93,10 @@
           </div>
         </div>
 
-        <!-- Haupt-Fortschrittsbalken (Ruhige 4-Zonen-Farbpsychologie — null Alarm-Rot) -->
         <div class="w-full h-3 bg-slate-800/90 rounded-full overflow-hidden p-0.5 border border-slate-700/60">
           <div id="kcalProgress" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500" style="width: 0%"></div>
         </div>
 
-        <!-- Wochenbank-Schild & Puffer -->
         <div id="weeklyBalanceBox" class="rounded-2xl bg-slate-900/75 border border-slate-800 px-3 py-2.5 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
@@ -114,7 +112,6 @@
           </div>
         </div>
 
-        <!-- 5 Makro-Balken (Protein, Carbs, Fett, Ballaststoffe, Zucker) -->
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
           <div class="bg-slate-900/70 rounded-2xl p-2.5 border border-slate-800/80">
             <div class="flex justify-between text-[11px] font-semibold">
@@ -183,7 +180,6 @@
           <span id="coachStatusBadge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Aktiv</span>
         </div>
 
-        <!-- Tagesgewicht Eingabe -->
         <div class="flex items-center gap-2">
           <div class="relative flex-1">
             <input id="dailyWeightInput" type="number" step="0.1" min="35" max="260" placeholder="Heutiges Gewicht (kg)" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-2xl pl-3.5 pr-10 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
@@ -195,7 +191,6 @@
           </button>
         </div>
 
-        <!-- Coach Kennzahlen -->
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="bg-slate-900/75 rounded-2xl p-2 border border-slate-800">
             <span data-i18n="coachTrendLabel" class="text-[10px] text-slate-400 block">EWMA-Trend</span>
@@ -211,20 +206,19 @@
           </div>
         </div>
 
-        <!-- Dynamische Coach-Banner (Re-Kalibrierung, Plateau-Breaker, Cheat-Rescue) -->
         <div id="coachRecalBanner" class="hidden rounded-2xl bg-emerald-500/15 border border-emerald-500/30 p-3 text-xs text-emerald-100 space-y-2"></div>
         <div id="coachPlateauBanner" class="hidden rounded-2xl bg-sky-500/15 border border-sky-500/30 p-3 text-xs text-sky-100 space-y-2"></div>
         <div id="coachCheatBanner" class="hidden rounded-2xl bg-teal-500/15 border border-teal-500/30 p-3 text-xs text-teal-100 space-y-2"></div>
       </div>
 
-      <!-- MAHLZEITEN-SCANNER, GEWOHNHEITEN / ZULETZT GESCANNT & OFFLINE-LEXIKON -->
+      <!-- MAHLZEITEN-SCANNER, BARCODE, GEWOHNHEITEN & OFFLINE-LEXIKON -->
       <div class="glass-card rounded-3xl p-4 shadow-xl space-y-3">
         <div class="flex items-center justify-between">
           <h2 data-i18n="scannerTitle" class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
             <i class="fa-solid fa-camera-retro text-emerald-400"></i>
             <span>Mahlzeit erfassen (Foto &amp; Text)</span>
           </h2>
-          <span class="text-[10px] font-semibold text-teal-300 bg-teal-500/10 px-2 py-0.5 rounded-full border border-teal-500/20">0.0s Lexikon + 3D Vision</span>
+          <span class="text-[10px] font-semibold text-teal-300 bg-teal-500/10 px-2 py-0.5 rounded-full border border-teal-500/20">0.0s Lexikon + EAN + 3D</span>
         </div>
 
         <!-- Dynamische Gewohnheiten & Zuletzt gescannt (1-Klick Re-Log) -->
@@ -275,14 +269,18 @@
           </button>
         </div>
 
-        <!-- Foto-Input & 3D-Analyse-Button -->
-        <div class="flex items-center gap-2">
+        <!-- Foto-Input, Barcode-Scanner & 3D-Analyse-Button -->
+        <div class="flex items-center gap-1.5">
           <input id="mealPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleMealPhotoSelect(event)" />
-          <button type="button" onclick="document.getElementById('mealPhotoInput').click()" class="px-3.5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs sm:text-sm flex items-center gap-2 transition shrink-0">
+          <button type="button" onclick="document.getElementById('mealPhotoInput').click()" class="px-3 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition shrink-0">
             <i class="fa-solid fa-camera text-emerald-400"></i>
             <span data-i18n="btnPhoto">Foto</span>
           </button>
-          <button id="analyzeMealBtn" type="button" onclick="triggerMealAnalysis()" class="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition">
+          <button id="openBarcodeBtn" type="button" onclick="openBarcodeScannerModal()" class="px-3 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-teal-500/35 text-teal-200 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition shrink-0" title="Supermarkt EAN Barcode scannen">
+            <i class="fa-solid fa-barcode text-teal-400"></i>
+            <span>Barcode</span>
+          </button>
+          <button id="analyzeMealBtn" type="button" onclick="triggerMealAnalysis()" class="flex-1 py-2.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-1.5 transition">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
             <span data-i18n="btnAnalyze">3D Analyse</span>
           </button>
@@ -302,7 +300,6 @@
             </button>
           </div>
 
-          <!-- Makro-Zusammenfassung des Ergebnisses -->
           <div class="grid grid-cols-6 gap-1.5 text-center">
             <div class="bg-slate-950/80 rounded-xl p-1.5 border border-slate-800">
               <span class="text-[9px] text-slate-400 block">Kcal</span>
@@ -330,10 +327,8 @@
             </div>
           </div>
 
-          <!-- Zucker-Aufschlüsselung (Intrinsische Laktose/Frucht vs. zugesetzter Zucker) -->
           <div id="resSugarBreakdown" class="hidden rounded-xl bg-indigo-500/10 border border-indigo-400/25 px-2.5 py-1.5 text-[11px] text-indigo-200"></div>
 
-          <!-- Komponenten-Aufschlüsselung -->
           <div id="resComponentsList" class="space-y-1 text-xs text-slate-300 max-h-40 overflow-y-auto"></div>
 
           <!-- 1-Tap Context Micro-Refinement Pills (0.0s Deterministisch) -->
@@ -709,7 +704,6 @@
         </button>
       </div>
 
-      <!-- Gast-Sperr-Infobox (nur für Gäste sichtbar) -->
       <div id="guestLockedInfoBox" class="hidden rounded-2xl bg-teal-500/15 border border-teal-500/30 p-3 text-xs text-teal-200 space-y-1">
         <div class="font-extrabold flex items-center gap-1.5">
           <i class="fa-solid fa-shield-halved"></i>
@@ -718,7 +712,6 @@
         <p class="text-[11px] text-teal-100/90">Dein Zugang ist aktiv freigeschaltet. Der hinterlegte Admin-Schlüssel ist geschützt und nicht einsehbar.</p>
       </div>
 
-      <!-- Code-Eingabe (FIT-Code oder Admin-Unlock via AIza/AQ.) -->
       <div class="space-y-2">
         <label class="text-xs font-semibold text-slate-300 block">Einladungscode eingeben (z.B. FIT-ANNA-2026)</label>
         <div class="flex items-center gap-2">
@@ -729,7 +722,6 @@
         </div>
       </div>
 
-      <!-- ADMIN INVITE GENERATOR (für Gäste ausgeblendet) -->
       <div id="adminInviteGeneratorSection" class="space-y-3 pt-3 border-t border-slate-800">
         <h4 class="text-xs font-extrabold text-emerald-300 uppercase tracking-wider">Admin: Neuen Gast-Link erstellen</h4>
         <div class="grid grid-cols-2 gap-2">
@@ -763,6 +755,58 @@
           <button type="button" onclick="shareInviteViaWhatsApp()" class="py-2 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-[11px] font-bold text-emerald-300 flex items-center justify-center gap-1">
             <i class="fa-brands fa-whatsapp"></i>
             <span>WhatsApp</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: HYBRID SUPERMARKT EAN BARCODE SCANNER (OPENFOODFACTS + iOS)  -->
+  <!-- ===================================================================== -->
+  <div id="barcodeScannerModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full p-5 border border-teal-500/40 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-300">
+            <i class="fa-solid fa-barcode"></i>
+          </div>
+          <div>
+            <h3 id="barcodeModalTitle" class="text-sm font-extrabold text-white">Supermarkt EAN Barcode-Scanner</h3>
+            <p id="barcodeModalSub" class="text-[11px] text-slate-400">OpenFoodFacts Live-Abfrage &amp; iOS Foto-Fallback</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeBarcodeScannerModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Live-Kamera Viewfinder (Android Chrome / BarcodeDetector) -->
+      <div id="barcodeVideoContainer" class="relative rounded-2xl overflow-hidden bg-slate-950 border border-teal-500/35 aspect-video flex items-center justify-center">
+        <video id="barcodeVideo" playsinline muted autoplay class="w-full h-full object-cover"></video>
+        <div class="absolute inset-6 border-2 border-dashed border-emerald-400/75 rounded-2xl pointer-events-none flex items-center justify-center">
+          <div class="w-full h-0.5 bg-emerald-400/60 shadow-lg shadow-emerald-400"></div>
+        </div>
+      </div>
+
+      <p id="barcodeStatusText" class="text-xs text-center text-teal-300 font-semibold">Kamera wird initialisiert...</p>
+
+      <!-- iOS Safari / Universal 1-Tap Foto-Fallback -->
+      <div class="space-y-2">
+        <input id="barcodePhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleBarcodePhotoFallback(event)" />
+        <button type="button" onclick="document.getElementById('barcodePhotoInput').click()" class="w-full py-2.5 px-4 rounded-2xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-200 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-camera"></i>
+          <span id="barcodePhotoBtnLabel">Foto vom Barcode / Etikett (iOS &amp; Universal)</span>
+        </button>
+      </div>
+
+      <!-- Manuelle 8-14-stellige EAN-Eingabe -->
+      <div class="space-y-1.5 pt-2 border-t border-slate-800">
+        <label id="manualBarcodeLabel" class="text-[11px] font-semibold text-slate-400 block">Oder EAN-Nummer direkt eingeben (8–14 Ziffern):</label>
+        <div class="flex items-center gap-2">
+          <input id="manualBarcodeInput" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="z.B. 4008400404127" class="flex-1 bg-slate-900 border border-slate-700 rounded-2xl px-3.5 py-2 text-xs sm:text-sm text-white font-mono focus:outline-none focus:border-teal-400" />
+          <button type="button" onclick="submitManualBarcode()" class="px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+            Suchen
           </button>
         </div>
       </div>
@@ -1937,6 +1981,8 @@ const LEXICON_IGNORE_TOKENS = new Set([
 
 let lastChefRecipes = [];
 let activeRefinements = {};
+let activeBarcodeStream = null;
+let barcodeScanTimer = null;
 
 function foldDiacritics(str) {
   if (!str) return '';
@@ -1991,16 +2037,13 @@ function hasFullMeaningfulTokenCoverage(rawText, lexiconEntry) {
 
 function resolveSingleSegment(segText, parentMultiplier = 1) {
   if (!segText || typeof segText !== 'string') return null;
-  if (LEXICON_MODIFIER_BLOCK_REGEX.test(segText) || LEXICON_MODIFIER_BLOCK_REGEX.test(foldDiacritics(segText))) {
-    return null;
-  }
+  if (LEXICON_MODIFIER_BLOCK_REGEX.test(segText) || LEXICON_MODIFIER_BLOCK_REGEX.test(foldDiacritics(segText))) return null;
 
   const norm = normalizeWordNumbers(segText).trim();
   if (!norm) return null;
 
   const isZeroHint = ZERO_LIGHT_REGEX.test(norm);
-  let bestEntry = null;
-  let bestKwLen = 0;
+  let bestEntry = null; let bestKwLen = 0;
 
   for (let i = 0; i < FOOD_LEXICON.length; i++) {
     const entry = FOOD_LEXICON[i];
@@ -2008,8 +2051,7 @@ function resolveSingleSegment(segText, parentMultiplier = 1) {
     for (let k = 0; k < entry.kw.length; k++) {
       const kw = entry.kw[k];
       if (matchKeywordWithBoundary(norm, kw) && kw.length > bestKwLen) {
-        bestEntry = entry;
-        bestKwLen = kw.length;
+        bestEntry = entry; bestKwLen = kw.length;
       }
     }
   }
@@ -2017,19 +2059,13 @@ function resolveSingleSegment(segText, parentMultiplier = 1) {
   if (!bestEntry && isZeroHint && /\b(?:fanta|cola|sprite|spezi|limo|limonade|eistee|energy|red bull|monster|schorle|lemon)\b/i.test(norm)) {
     bestEntry = FOOD_LEXICON.find(e => e.id === 'cola_zero') || null;
   }
-  if (!bestEntry) return null;
-
-  if (!hasFullMeaningfulTokenCoverage(segText, bestEntry)) {
-    return null;
-  }
+  if (!bestEntry || !hasFullMeaningfulTokenCoverage(segText, bestEntry)) return null;
 
   const qtyText = norm.replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').replace(/\s+/g, ' ').trim();
   const isEachModifier = /\b(?:je|jeweils|po)\b/.test(qtyText);
   const effectiveParentMult = isEachModifier && parentMultiplier > 1 ? parentMultiplier : 1;
 
-  let grams = bestEntry.unitG;
-  let detectedCount = 1;
-
+  let grams = bestEntry.unitG; let detectedCount = 1;
   const multUnitMatch = qtyText.match(/(\d+(?:[.,]\d+)?)\s*(?:x|mal)\s*(\d+(?:[.,]\d+)?)\s*(g|gramm|gram|ml|l|liter)\b/);
   const gMatch = qtyText.match(/(\d+(?:[.,]\d+)?)\s*(?:g|gramm|gram|ml)\b/);
   const lMatch = qtyText.match(/(\d+(?:[.,]\d+)?)\s*(?:l|liter)\b/);
@@ -2045,11 +2081,8 @@ function resolveSingleSegment(segText, parentMultiplier = 1) {
   } else if (gMatch) {
     const singleG = parseFloat(gMatch[1].replace(',', '.'));
     const leadMultMatch = qtyText.match(/^(\d+(?:[.,]\d+)?)\s+(?!g\b|gramm\b|ml\b)/);
-    if (leadMultMatch && /\b(?:a|à|je|x|mal)\b/.test(qtyText)) {
-      detectedCount = parseFloat(leadMultMatch[1].replace(',', '.'));
-    } else if (leadMultMatch && parseFloat(leadMultMatch[1].replace(',', '.')) <= 20 && parseFloat(leadMultMatch[1].replace(',', '.')) !== singleG) {
-      detectedCount = parseFloat(leadMultMatch[1].replace(',', '.'));
-    }
+    if (leadMultMatch && /\b(?:a|à|je|x|mal)\b/.test(qtyText)) detectedCount = parseFloat(leadMultMatch[1].replace(',', '.'));
+    else if (leadMultMatch && parseFloat(leadMultMatch[1].replace(',', '.')) <= 20 && parseFloat(leadMultMatch[1].replace(',', '.')) !== singleG) detectedCount = parseFloat(leadMultMatch[1].replace(',', '.'));
     grams = singleG * detectedCount * effectiveParentMult;
   } else if (lMatch) {
     const singleL = parseFloat(lMatch[1].replace(',', '.'));
@@ -2065,10 +2098,7 @@ function resolveSingleSegment(segText, parentMultiplier = 1) {
     grams = detectedCount * bestEntry.unitG;
   } else if (countPrefixMatch) {
     const cnt = parseFloat(countPrefixMatch[1].replace(',', '.'));
-    if (cnt > 0 && cnt <= 30) {
-      detectedCount = cnt;
-      grams = cnt * bestEntry.unitG * effectiveParentMult;
-    }
+    if (cnt > 0 && cnt <= 30) { detectedCount = cnt; grams = cnt * bestEntry.unitG * effectiveParentMult; }
   }
 
   if (/\b(?:gross|grosse|grosser|grosses|duzy|duza|duze)\b/.test(qtyText) && !gMatch && !multUnitMatch) grams *= 1.4;
@@ -2100,26 +2130,17 @@ function resolveFromLexicon(rawInput) {
   if (!rawInput || typeof rawInput !== 'string') return null;
   const trimmed = rawInput.trim();
   if (!trimmed) return null;
-
-  if (LEXICON_MODIFIER_BLOCK_REGEX.test(trimmed) || LEXICON_MODIFIER_BLOCK_REGEX.test(foldDiacritics(trimmed))) {
-    return null;
-  }
+  if (LEXICON_MODIFIER_BLOCK_REGEX.test(trimmed) || LEXICON_MODIFIER_BLOCK_REGEX.test(foldDiacritics(trimmed))) return null;
 
   const singleComp = resolveSingleSegment(trimmed, 1);
   if (!singleComp) return null;
 
   return {
     mealName: singleComp.name,
-    kcal: Math.round(singleComp.kcal),
-    prot: Math.round(singleComp.prot),
-    carbs: Math.round(singleComp.carbs),
-    fat: Math.round(singleComp.fat),
-    fiber: Math.round(singleComp.fiber),
-    sugar: Math.round(singleComp.sugar),
-    addedSugar: Math.round(numOr(singleComp.addedSugar, 0)),
-    naturalSugar: Math.round(numOr(singleComp.naturalSugar, 0)),
-    components: [singleComp],
-    source: 'Offline-Lexikon (0.0s)'
+    kcal: Math.round(singleComp.kcal), prot: Math.round(singleComp.prot), carbs: Math.round(singleComp.carbs),
+    fat: Math.round(singleComp.fat), fiber: Math.round(singleComp.fiber), sugar: Math.round(singleComp.sugar),
+    addedSugar: Math.round(numOr(singleComp.addedSugar, 0)), naturalSugar: Math.round(numOr(singleComp.naturalSugar, 0)),
+    components: [singleComp], source: 'Offline-Lexikon (0.0s)'
   };
 }
 
@@ -2133,9 +2154,7 @@ function findLexiconReference(componentName) {
     if (isZeroHint && entry.isSugaryDrink) continue;
     for (let k = 0; k < entry.kw.length; k++) {
       const kw = entry.kw[k];
-      if (matchKeywordWithBoundary(norm, kw) && kw.length > bestLen) {
-        best = entry; bestLen = kw.length;
-      }
+      if (matchKeywordWithBoundary(norm, kw) && kw.length > bestLen) { best = entry; bestLen = kw.length; }
     }
   }
   return best;
@@ -2144,11 +2163,9 @@ function findLexiconReference(componentName) {
 function computeDairyFruitSugarSplit(compName, mealTitle, grams, totalSugar, isLabel) {
   const combinedText = `${compName} ${mealTitle}`;
   const combinedFolded = foldDiacritics(combinedText);
-  const isPureAddedSugar = /zucker|wurfel|wuerfel|sirup|honig|marmelade|cukier|kostk/i.test(combinedFolded);
-  if (isPureAddedSugar) {
+  if (/zucker|wurfel|wuerfel|sirup|honig|marmelade|cukier|kostk/i.test(combinedFolded)) {
     return { addedSugar: Math.round(totalSugar), naturalSugar: 0, naturalMatrix: false };
   }
-
   const isDairyCup = /joghurt|jogurt|quark|skyr|twarog|milch|mleko|latte|cappuccino|kefir|buttermilch|ayran/i.test(combinedFolded);
   const isPlainFruit = /beeren|blaubeeren|erdbeeren|himbeeren|apfel|banane|obst|borowki|truskawki|maliny|jagody|jablko|banan/i.test(combinedFolded);
   const hasSweetMixIn = DAIRY_MIXIN_REGEX.test(combinedText) || DAIRY_MIXIN_REGEX.test(combinedFolded);
@@ -2156,14 +2173,9 @@ function computeDairyFruitSugarSplit(compName, mealTitle, grams, totalSugar, isL
 
   if (isDairyCup && (hasSweetMixIn || (isLabel && sugarPer100 > 6.5))) {
     const intrinsicSugar = Math.min(Math.round(totalSugar), Math.round((grams / 100) * 4.5));
-    const addedSugar = Math.max(0, Math.round(totalSugar) - intrinsicSugar);
-    return { addedSugar, naturalSugar: intrinsicSugar, naturalMatrix: false };
+    return { addedSugar: Math.max(0, Math.round(totalSugar) - intrinsicSugar), naturalSugar: intrinsicSugar, naturalMatrix: false };
   }
-
-  if (isDairyCup || isPlainFruit) {
-    return { addedSugar: 0, naturalSugar: Math.round(totalSugar), naturalMatrix: true };
-  }
-
+  if (isDairyCup || isPlainFruit) return { addedSugar: 0, naturalSugar: Math.round(totalSugar), naturalMatrix: true };
   return { addedSugar: 0, naturalSugar: 0, naturalMatrix: false };
 }
 
@@ -2203,7 +2215,7 @@ function reconcileVisionComponents(rawVisionResult) {
       prot: Math.round(p), carbs: Math.round(c), fat: Math.round(f), fiber: Math.round(fib), sugar: Math.round(sug),
       addedSugar: sSplit.addedSugar, naturalSugar: sSplit.naturalSugar, naturalMatrix: sSplit.naturalMatrix,
       components: [],
-      source: isLabel ? 'Nährwert-Etikett (Ground Truth)' : (rawVisionResult.source || '3D Vision AI')
+      source: rawVisionResult.source || (isLabel ? 'Nährwert-Etikett (Ground Truth)' : '3D Vision AI')
     };
   }
 
@@ -2228,10 +2240,8 @@ function reconcileVisionComponents(rawVisionResult) {
     } else {
       if (/\b(?:butter|margarine|maslo)\b/i.test(foldedName) && (hasVagueButterNote || VAGUE_BUTTER_REGEX.test(foldedName)) && grams > 12) {
         const scale = 12 / grams;
-        grams = 12;
-        p *= scale; c *= scale; f *= scale; fib *= scale; sug *= scale; kcal *= scale;
+        grams = 12; p *= scale; c *= scale; f *= scale; fib *= scale; sug *= scale; kcal *= scale;
       }
-
       const lexRef = findLexiconReference(name);
       const isBreadedOrFried = /paniert|frittiert|schnitzel|schabowy|pommes|chips|sahne|creme|walnuss|korner|koerner|nuss|samen|saaten/i.test(foldedName);
       if (lexRef && !isBreadedOrFried) {
@@ -2250,15 +2260,11 @@ function reconcileVisionComponents(rawVisionResult) {
       kcal = kcal > 0 ? Math.round(atwaterKcal * 0.7 + kcal * 0.3) : Math.round(atwaterKcal);
     }
 
-    const rProt = Math.round(p);
-    const rCarbs = Math.round(c);
-    const rFat = Math.round(f);
-    const rFiber = Math.round(fib);
-    const rSugar = Math.min(rCarbs, Math.round(sug));
-    const rKcal = Math.round(kcal);
+    const rProt = Math.round(p); const rCarbs = Math.round(c); const rFat = Math.round(f);
+    const rFiber = Math.round(fib); const rSugar = Math.min(rCarbs, Math.round(sug)); const rKcal = Math.round(kcal);
     const sSplit = computeDairyFruitSugarSplit(name, mealTitle, grams, rSugar, isLabel);
-
     const strippedBaseName = name.replace(/\s*\(\d+\s*(?:g|ml)\)/gi, '').trim();
+
     return {
       name: `${strippedBaseName} (${grams}g)`,
       grams, kcal: rKcal, prot: rProt, carbs: rCarbs, fat: rFat, fiber: rFiber, sugar: rSugar,
@@ -2291,7 +2297,7 @@ function reconcileVisionComponents(rawVisionResult) {
       mealName: mealTitle || reconciled.map(r => r.name).join(' + '), isNutritionLabel: true,
       kcal: lblKcal, prot: lblP, carbs: lblC, fat: lblF, fiber: lblFib, sugar: lblSug,
       addedSugar: lblSplit.addedSugar, naturalSugar: lblSplit.naturalSugar, naturalMatrix: lblSplit.naturalMatrix,
-      components: reconciled, source: 'Nährwert-Etikett (Ground Truth)'
+      components: reconciled, source: rawVisionResult.source || 'Nährwert-Etikett (Ground Truth)'
     };
   }
 
@@ -2308,12 +2314,12 @@ function reconcileVisionComponents(rawVisionResult) {
     sugar: Math.min(Math.round(totals.carbs), Math.round(totals.sugar)),
     addedSugar: Math.round(totals.addedSugar), naturalSugar: Math.round(totals.naturalSugar),
     components: reconciled,
-    source: isLabel ? 'Nährwert-Etikett (Ground Truth)' : (rawVisionResult.source || '3D Vision Rigor')
+    source: rawVisionResult.source || (isLabel ? 'Nährwert-Etikett (Ground Truth)' : '3D Vision Rigor')
   };
 }
 
 function buildMicroRefinementSpecs(baseSnap) {
-  if (!baseSnap || baseSnap.isNutritionLabel || String(baseSnap.source || '').includes('Nährwert-Etikett') || numOr(baseSnap.kcal, 0) <= 15) {
+  if (!baseSnap || baseSnap.isNutritionLabel || String(baseSnap.source || '').includes('Etikett') || String(baseSnap.source || '').includes('Barcode') || numOr(baseSnap.kcal, 0) <= 15) {
     return [];
   }
   const isPL = state && state.lang === 'pl';
@@ -2321,7 +2327,6 @@ function buildMicroRefinementSpecs(baseSnap) {
   const fullCorpus = foldDiacritics(`${baseSnap.mealName || ''} ${comps.map(c => c.name || '').join(' ')}`);
   const pills = [];
 
-  // 1. Butter / Spread Pill
   const butterComps = comps.filter(c => /\b(?:butter|margarine|maslo)\b/i.test(foldDiacritics(c.name)));
   const hasBread = /\b(?:brotchen|brot|semmel|toast|bulka|chleb|kanapka|kajzerka|baguette)\b/i.test(fullCorpus);
   if (butterComps.length > 0) {
@@ -2331,7 +2336,6 @@ function buildMicroRefinementSpecs(baseSnap) {
     pills.push({ id: 'add_butter', label: isPL ? `🧈 + Cienko masło (+74 kcal)` : `🧈 + Dünn Butter (+74 kcal)` });
   }
 
-  // 2. Cooking Method Pill (Airfryer/Ofen vs. Pfannenöl)
   const oilComps = comps.filter(c => /\b(?:olivenol|rapsol|speiseol|bratfett|bratol|kochfett|pfannenol|ol|olej|oliwa)\b/i.test(foldDiacritics(c.name)));
   const friedComps = comps.filter(c => /\b(?:pommes|kroketten|schnitzel|schabowy|nuggets|bratkartoffeln|frytki|kotlet|gebraten|smaz\w*|paniert)\b/i.test(foldDiacritics(c.name)));
   const savoryPanFood = /\b(?:hahnchen|pute|fleisch|rind|schwein|lachs|fisch|ei|eier|ruhrei|spiegelei|gemuse|brokkoli|kurczak|indyk|mieso|wolowina|losos|ryba|jaj\w*|warzywa)\b/i.test(fullCorpus);
@@ -2345,7 +2349,6 @@ function buildMicroRefinementSpecs(baseSnap) {
     pills.push({ id: 'add_oil', label: isPL ? `🍳 + Olej z patelni 5g (+45 kcal)` : `🍳 + Pfannenöl 5g (+45 kcal)` });
   }
 
-  // 3. Sauce / Dressing Pill
   const sauceComps = comps.filter(c => /\b(?:sosse|sose|sauce|dressing|mayo|mayonnaise|ketchup|remoulade|sos|majonez|tzatziki|dip)\b/i.test(foldDiacritics(c.name)));
   if (sauceComps.length > 0) {
     const sKcal = Math.max(10, Math.round(sauceComps.reduce((s, c) => s + numOr(c.kcal, 0), 0)));
@@ -2353,14 +2356,12 @@ function buildMicroRefinementSpecs(baseSnap) {
     pills.push({ id: 'half_sauce', group: 'sauce', label: isPL ? `🥄 Pół sosu (-${Math.round(sKcal / 2)} kcal)` : `🥄 Halbe Soße (-${Math.round(sKcal / 2)} kcal)` });
   }
 
-  // 4. Dairy / Coffee Milk Swap Pill
   const milkComps = comps.filter(c => numOr(c.grams, 0) >= 40 && /\b(?:milch|kuhmilch|vollmilch|hafermilch|latte|cappuccino|milchkaffee|mleko|kawa z mlekiem)\b/i.test(foldDiacritics(c.name)));
   if (milkComps.length > 0 && pills.length < 4) {
     pills.push({ id: 'milk_lowfat', group: 'milk', label: isPL ? `🥛 Mleko 1,5%` : `🥛 1,5% Fettarm` });
     pills.push({ id: 'milk_oat', group: 'milk', label: isPL ? `🌾 Mleko owsiane` : `🌾 Hafermilch` });
   }
 
-  // 5. Dry vs. Cooked Grain Guard (Text-only scans without photo)
   const grainComps = comps.filter(c => /\b(?:reis|basmatireis|jasminreis|nudeln|pasta|spaghetti|ryz|makaron)\b/i.test(foldDiacritics(c.name)));
   if (!baseSnap._hadPhoto && grainComps.length > 0 && pills.length < 5) {
     pills.push({ id: 'raw_grain_24x', label: isPL ? `⚖️ Waga na sucho (×2.4)` : `⚖️ War Rohgewicht (×2.4)` });
@@ -2397,14 +2398,12 @@ function applyMicroRefinementsAndRender() {
         addedSugar: numOr(base.addedSugar, 0), naturalSugar: numOr(base.naturalSugar, 0)
       }];
 
-  // 1. Butter toggles
   if (activeRefinements.no_butter) {
     comps = comps.filter(c => !/\b(?:butter|margarine|maslo)\b/i.test(foldDiacritics(c.name)));
   } else if (activeRefinements.add_butter) {
     comps.push({ name: 'Butter dünn (10g)', grams: 10, kcal: 74, prot: 0, carbs: 0, fat: 8, fiber: 0, sugar: 0, addedSugar: 0, naturalSugar: 0 });
   }
 
-  // 2. Cooking Method toggles
   if (activeRefinements.airfryer) {
     const hadExplicitOil = comps.some(c => /\b(?:olivenol|rapsol|speiseol|bratfett|bratol|kochfett|pfannenol|ol|olej|oliwa)\b/i.test(foldDiacritics(c.name)));
     if (hadExplicitOil) {
@@ -2423,7 +2422,6 @@ function applyMicroRefinementsAndRender() {
     comps.push({ name: 'Pfannenöl (5g)', grams: 5, kcal: 45, prot: 0, carbs: 0, fat: 5, fiber: 0, sugar: 0, addedSugar: 0, naturalSugar: 0 });
   }
 
-  // 3. Sauce toggles
   if (activeRefinements.no_sauce) {
     comps = comps.filter(c => !/\b(?:sosse|sose|sauce|dressing|mayo|mayonnaise|ketchup|remoulade|sos|majonez|tzatziki|dip)\b/i.test(foldDiacritics(c.name)));
   } else if (activeRefinements.half_sauce) {
@@ -2440,7 +2438,6 @@ function applyMicroRefinementsAndRender() {
     });
   }
 
-  // 4. Milk Swap toggles
   if (activeRefinements.milk_lowfat || activeRefinements.milk_oat) {
     const isOat = Boolean(activeRefinements.milk_oat);
     comps = comps.map(c => {
@@ -2459,7 +2456,6 @@ function applyMicroRefinementsAndRender() {
     });
   }
 
-  // 5. Raw vs Cooked Grain toggle
   if (activeRefinements.raw_grain_24x) {
     comps = comps.map(c => {
       if (/\b(?:reis|basmatireis|jasminreis|nudeln|pasta|spaghetti|ryz|makaron)\b/i.test(foldDiacritics(c.name))) {
@@ -2473,7 +2469,6 @@ function applyMicroRefinementsAndRender() {
     });
   }
 
-  // Clean Zeroed-Component Filtering
   comps = comps.filter(c => numOr(c.grams, 0) > 0 && (numOr(c.kcal, 0) > 0 || ZERO_LIGHT_REGEX.test(c.name)));
 
   const totals = comps.reduce((acc, item) => {
@@ -2493,7 +2488,6 @@ function applyMicroRefinementsAndRender() {
   pendingMealAnalysis.addedSugar = Math.round(totals.addedSugar);
   pendingMealAnalysis.naturalSugar = Math.round(totals.naturalSugar);
 
-  // Live Score-Badge Update
   const badgeEl = document.getElementById('resSourceBadge');
   if (badgeEl && typeof computeMealQualityScore === 'function') {
     const q = computeMealQualityScore(pendingMealAnalysis);
@@ -2518,9 +2512,7 @@ function renderMicroRefinementPillsUI() {
     return;
   }
 
-  if (lbl) {
-    lbl.textContent = (state && state.lang === 'pl') ? '⚡ Szybka korekta (1-klik):' : '⚡ Schnell-Korrektur (1-Klick):';
-  }
+  if (lbl) lbl.textContent = (state && state.lang === 'pl') ? '⚡ Szybka korekta (1-klik):' : '⚡ Schnell-Korrektur (1-Klick):';
   sec.classList.remove('hidden');
   container.innerHTML = specs.map(sp => {
     const isOn = Boolean(activeRefinements[sp.id]);
@@ -2619,6 +2611,289 @@ function resetAnalyzeButtonUI() {
   if (!btn) return;
   btn.disabled = false;
   btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i><span data-i18n="btnAnalyze">${state && state.lang === 'pl' ? 'Analiza 3D' : '3D Analyse'}</span>`;
+}
+
+// ============================================================================
+// HYBRID EAN BARCODE SCANNER (OPENFOODFACTS v2 + iOS WEBKIT SAFE FALLBACK)
+// ============================================================================
+
+function stopBarcodeCameraStream() {
+  if (barcodeScanTimer) {
+    clearInterval(barcodeScanTimer);
+    barcodeScanTimer = null;
+  }
+  if (activeBarcodeStream) {
+    try {
+      activeBarcodeStream.getTracks().forEach(track => {
+        try { track.stop(); } catch (_) {}
+      });
+    } catch (_) {}
+    activeBarcodeStream = null;
+  }
+  const videoEl = document.getElementById('barcodeVideo');
+  if (videoEl) {
+    try { videoEl.pause(); videoEl.srcObject = null; } catch (_) {}
+  }
+}
+
+if (!window._calsnapBarcodeVisBound) {
+  window._calsnapBarcodeVisBound = true;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopBarcodeCameraStream();
+  });
+}
+
+async function openBarcodeScannerModal() {
+  stopBarcodeCameraStream();
+  const isPL = state && state.lang === 'pl';
+  const modal = document.getElementById('barcodeScannerModal');
+  const videoContainer = document.getElementById('barcodeVideoContainer');
+  const videoEl = document.getElementById('barcodeVideo');
+  const statusEl = document.getElementById('barcodeStatusText');
+  const manualInput = document.getElementById('manualBarcodeInput');
+
+  const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  setTxt('barcodeModalTitle', isPL ? 'Skaner kodów EAN (Supermarket)' : 'Supermarkt EAN Barcode-Scanner');
+  setTxt('barcodeModalSub', isPL ? 'Baza OpenFoodFacts & zdjęcie kodu na iOS' : 'OpenFoodFacts Live-Abfrage & iOS Foto-Fallback');
+  setTxt('barcodePhotoBtnLabel', isPL ? 'Zdjęcie kodu / etykiety (iOS & Uniwersalny)' : 'Foto vom Barcode / Etikett (iOS & Universal)');
+  setTxt('manualBarcodeLabel', isPL ? 'Lub wpisz numer EAN ręcznie (8–14 cyfr):' : 'Oder EAN-Nummer direkt eingeben (8–14 Ziffern):');
+
+  if (manualInput) manualInput.value = '';
+  if (modal) modal.classList.remove('hidden');
+
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (videoContainer) videoContainer.classList.add('hidden');
+    if (statusEl) {
+      statusEl.textContent = isPL
+        ? 'iOS / Safari: Kliknij „Zdjęcie kodu” poniżej lub wpisz numer EAN.'
+        : 'iOS / Safari Modus: Nutze unten „Foto vom Barcode / Etikett“ oder die EAN-Eingabe.';
+    }
+    return;
+  }
+
+  try {
+    if (videoContainer) videoContainer.classList.remove('hidden');
+    if (statusEl) statusEl.textContent = isPL ? 'Skieruj kamerę na kod kreskowy EAN...' : 'Halte die Kamera auf den Supermarkt-Strichcode...';
+
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    activeBarcodeStream = stream;
+    if (videoEl) {
+      videoEl.srcObject = stream;
+      await videoEl.play();
+    }
+
+    const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+    barcodeScanTimer = setInterval(async () => {
+      if (!videoEl || videoEl.readyState < 2 || !activeBarcodeStream) return;
+      try {
+        const codes = await detector.detect(videoEl);
+        if (Array.isArray(codes) && codes.length > 0) {
+          const hit = String(codes[0].rawValue || '').replace(/\D/g, '');
+          if (hit.length >= 8 && hit.length <= 14) {
+            try { navigator.vibrate?.(40); } catch (_) {}
+            closeBarcodeScannerModal();
+            await lookupOpenFoodFactsEAN(hit, { silentOnMiss: false });
+          }
+        }
+      } catch (_) {}
+    }, 180);
+  } catch (_) {
+    stopBarcodeCameraStream();
+    if (videoContainer) videoContainer.classList.add('hidden');
+    if (statusEl) {
+      statusEl.textContent = isPL
+        ? 'Kamera niedostępna — użyj przycisku „Zdjęcie kodu” lub wpisz EAN.'
+        : 'Kamera-Stream nicht verfügbar — bitte „Foto vom Barcode“ oder EAN-Eingabe nutzen.';
+    }
+  }
+}
+
+function closeBarcodeScannerModal() {
+  stopBarcodeCameraStream();
+  const modal = document.getElementById('barcodeScannerModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function submitManualBarcode() {
+  const isPL = state && state.lang === 'pl';
+  const input = document.getElementById('manualBarcodeInput');
+  const cleanEAN = String(input ? input.value : '').replace(/\D/g, '');
+  if (cleanEAN.length < 8 || cleanEAN.length > 14) {
+    showToast(isPL ? 'Wpisz poprawny kod EAN (8–14 cyfr).' : 'Bitte eine gültige EAN-Nummer (8–14 Ziffern) eingeben.', 'warning');
+    return;
+  }
+  closeBarcodeScannerModal();
+  await lookupOpenFoodFactsEAN(cleanEAN, { silentOnMiss: false });
+}
+
+async function handleBarcodePhotoFallback(event) {
+  const file = event && event.target && event.target.files ? event.target.files[0] : null;
+  if (!file) return;
+  const inputEl = document.getElementById('barcodePhotoInput');
+  if (inputEl) inputEl.value = '';
+  closeBarcodeScannerModal();
+
+  const isPL = state && state.lang === 'pl';
+  showToast(isPL ? 'Odczytuję kod kreskowy ze zdjęcia...' : 'Lese Barcode / Produkt vom Foto aus...', 'info');
+
+  try {
+    const base64 = await compressImageFile(file, 'label');
+    let extractedEan = '';
+    try {
+      const eanRes = await callGeminiRequest(
+        'Read the barcode digits printed on this product. Return ONLY valid JSON: {"ean":"digits_or_empty"}',
+        base64
+      );
+      extractedEan = String((eanRes && eanRes.ean) || '').replace(/\D/g, '');
+    } catch (_) {}
+
+    if (extractedEan.length >= 8 && extractedEan.length <= 14) {
+      const offHit = await lookupOpenFoodFactsEAN(extractedEan, { silentOnMiss: true });
+      if (offHit) return;
+    }
+
+    // Automatischer Fallback auf unsere volle 3D-Vision / Etiketten-Analyse mit demselben Foto!
+    currentMealPhotoBase64 = base64;
+    const container = document.getElementById('mealPreviewContainer');
+    const img = document.getElementById('mealPreviewImg');
+    if (img) img.src = `data:image/jpeg;base64,${base64}`;
+    if (container) container.classList.remove('hidden');
+    await triggerMealAnalysis();
+  } catch (err) {
+    showToast(err.message || 'Barcode-Foto konnte nicht ausgewertet werden.', 'error');
+  }
+}
+
+async function lookupOpenFoodFactsEAN(rawEan, opts = {}) {
+  const isPL = state && state.lang === 'pl';
+  const cleanEAN = String(rawEan || '').replace(/\D/g, '');
+  if (cleanEAN.length < 8 || cleanEAN.length > 14) {
+    if (!opts.silentOnMiss) showToast(isPL ? 'Nieprawidłowy kod EAN.' : 'Ungültige EAN-Nummer.', 'warning');
+    return null;
+  }
+
+  if (!opts.silentOnMiss) {
+    showToast(isPL ? `Szukam EAN ${cleanEAN} w OpenFoodFacts...` : `Suche EAN ${cleanEAN} in OpenFoodFacts...`, 'info');
+  }
+
+  try {
+    const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanEAN)}.json?fields=product_name,product_name_de,product_name_pl,brands,quantity,product_quantity,serving_quantity,nutriments`;
+    const resp = await fetchWithIsolatedSignal(url, { method: 'GET' }, 5000);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+
+    if (!data || data.status !== 1 || !data.product || !data.product.nutriments) {
+      if (!opts.silentOnMiss) {
+        showToast(
+          isPL
+            ? `Kod EAN ${cleanEAN} nieznany w bazie. Zrób zdjęcie tabeli wartości odżywczych!`
+            : `EAN ${cleanEAN} nicht in OpenFoodFacts gelistet. Bitte fotografiere direkt die Nährwerttabelle!`,
+          'warning'
+        );
+      }
+      return null;
+    }
+
+    const prod = data.product;
+    const nut = prod.nutriments || {};
+    const rawName = (isPL ? (prod.product_name_pl || prod.product_name_de || prod.product_name) : (prod.product_name_de || prod.product_name || prod.product_name_pl)) || '';
+    const brand = String(prod.brands || '').split(',')[0].trim();
+    const fullName = [brand, rawName.trim()].filter(Boolean).join(' ').trim() || `EAN ${cleanEAN}`;
+
+    const p100 = numOr(nut.proteins_100g ?? nut.proteins, NaN);
+    const c100 = numOr(nut.carbohydrates_100g ?? nut.carbohydrates, NaN);
+    const f100 = numOr(nut.fat_100g ?? nut.fat, NaN);
+    const fib100 = Math.max(0, numOr(nut.fiber_100g ?? nut.fiber, 0));
+    const sug100 = Math.max(0, numOr(nut.sugars_100g ?? nut.sugars, 0));
+
+    let kcal100 = numOr(nut['energy-kcal_100g'] ?? nut['energy-kcal'], NaN);
+    if (!Number.isFinite(kcal100)) {
+      const kj100 = numOr(nut['energy-kj_100g'] ?? nut.energy_100g ?? nut.energy, NaN);
+      if (Number.isFinite(kj100)) kcal100 = kj100 / 4.184;
+    }
+
+    // Guard gegen leere Community-Datensätze
+    if (!Number.isFinite(kcal100) && !Number.isFinite(p100) && !Number.isFinite(c100) && !Number.isFinite(f100)) {
+      if (!opts.silentOnMiss) {
+        showToast(
+          isPL
+            ? 'Brak danych makro dla tego kodu EAN — zrób zdjęcie tabeli wartości odżywczych.'
+            : 'Unvollständige Makrodaten für diesen Barcode — bitte Nährwerttabelle direkt fotografieren.',
+          'warning'
+        );
+      }
+      return null;
+    }
+
+    const safeP100 = Math.max(0, numOr(p100, 0));
+    const safeC100 = Math.max(0, numOr(c100, 0));
+    const safeF100 = Math.max(0, numOr(f100, 0));
+    const atwater100 = safeP100 * 4 + safeC100 * 4 + safeF100 * 9 + fib100 * 2;
+    let safeKcal100 = Math.max(0, numOr(kcal100, atwater100));
+
+    // kJ-vs-kcal Sanity-Guard falls Community kJ in energy-kcal_100g eingetragen hat
+    if (!ZERO_LIGHT_REGEX.test(fullName) && atwater100 >= 25 && safeKcal100 > atwater100 * 3.4 && safeKcal100 < atwater100 * 4.8) {
+      safeKcal100 = safeKcal100 / 4.184;
+    }
+
+    // Intelligente Einzelportions- / Packungsgewichts-Erkennung
+    let unitGrams = 100;
+    const prodQty = numOr(prod.product_quantity, 0);
+    const servQty = numOr(prod.serving_quantity, 0);
+    if (prodQty >= 25 && prodQty <= 500) {
+      unitGrams = Math.round(prodQty);
+    } else if (servQty >= 15 && servQty <= 450) {
+      unitGrams = Math.round(servQty);
+    } else if (typeof prod.quantity === 'string') {
+      const qMatch = prod.quantity.match(/(\d+(?:[.,]\d+)?)\s*(g|ml)\b/i);
+      if (qMatch) {
+        const qVal = parseFloat(qMatch[1].replace(',', '.'));
+        if (qVal >= 25 && qVal <= 500) unitGrams = Math.round(qVal);
+      }
+    }
+
+    const scale = unitGrams / 100;
+    const rawBarcodeAnalysis = {
+      mealName: `${fullName} (${unitGrams}g)`,
+      isNutritionLabel: true,
+      kcal: Math.round(safeKcal100 * scale),
+      prot: Math.round(safeP100 * scale),
+      carbs: Math.round(safeC100 * scale),
+      fat: Math.round(safeF100 * scale),
+      fiber: Math.round(fib100 * scale),
+      sugar: Math.min(Math.round(safeC100 * scale), Math.round(sug100 * scale)),
+      source: `EAN Barcode (${cleanEAN})`,
+      components: [{
+        name: fullName,
+        grams: unitGrams,
+        kcal: Math.round(safeKcal100 * scale),
+        prot: Math.round(safeP100 * scale),
+        carbs: Math.round(safeC100 * scale),
+        fat: Math.round(safeF100 * scale),
+        fiber: Math.round(fib100 * scale),
+        sugar: Math.min(Math.round(safeC100 * scale), Math.round(sug100 * scale))
+      }]
+    };
+
+    const reconciled = reconcileVisionComponents(rawBarcodeAnalysis);
+    showMealResult(reconciled);
+    if (typeof recordRecentScan === 'function') recordRecentScan(reconciled);
+    showToast(isPL ? `Zeskanowano: ${fullName}!` : `Barcode erkannt: ${fullName}!`, 'success');
+    return reconciled;
+  } catch (_) {
+    if (!opts.silentOnMiss) {
+      showToast(
+        isPL
+          ? 'Błąd połączenia z OpenFoodFacts — zrób zdjęcie etykiety produktu.'
+          : 'OpenFoodFacts nicht erreichbar — bitte fotografiere direkt das Produktetikett.',
+        'warning'
+      );
+    }
+    return null;
+  }
 }
 
 async function handleMealPhotoSelect(event) {
