@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="CalSnap AI" />
-  <title>CalSnap AI v4.6.2 Enterprise</title>
+  <title>CalSnap AI v4.7.0 Enterprise</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
@@ -46,7 +46,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-teal-200 to-cyan-300 bg-clip-text text-transparent">CalSnap AI</h1>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v4.6.2</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">v4.7.0</span>
           </div>
           <p id="headerSubTitle" data-i18n="headerSub" class="text-[11px] text-slate-400 leading-none">Enterprise Vision &amp; Metabolic Coach</p>
         </div>
@@ -288,7 +288,7 @@
           </button>
         </div>
 
-        <!-- ANALYSE-ERGEBNIS & PORTION SCALER -->
+        <!-- ANALYSE-ERGEBNIS, 1-TAP MICRO-REFINEMENT PILLS & PORTION SCALER -->
         <div id="mealAnalysisResult" class="hidden rounded-2xl bg-slate-900/95 border border-emerald-500/40 p-3.5 space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div>
@@ -335,6 +335,12 @@
 
           <!-- Komponenten-Aufschlüsselung -->
           <div id="resComponentsList" class="space-y-1 text-xs text-slate-300 max-h-40 overflow-y-auto"></div>
+
+          <!-- 1-Tap Context Micro-Refinement Pills (0.0s Deterministisch) -->
+          <div id="microRefineSection" class="hidden bg-slate-950/75 rounded-2xl p-2.5 border border-teal-500/25 space-y-1.5">
+            <span id="microRefineLabel" class="text-[10px] font-bold text-teal-300 block">⚡ Schnell-Korrektur (1-Klick):</span>
+            <div id="microRefinePills" class="flex flex-wrap gap-1.5"></div>
+          </div>
 
           <!-- Portion Scaler (25% - 250%) -->
           <div class="bg-slate-950/70 rounded-2xl p-2.5 border border-slate-800/80 space-y-2">
@@ -1930,6 +1936,7 @@ const LEXICON_IGNORE_TOKENS = new Set([
 ]);
 
 let lastChefRecipes = [];
+let activeRefinements = {};
 
 function foldDiacritics(str) {
   if (!str) return '';
@@ -2012,7 +2019,6 @@ function resolveSingleSegment(segText, parentMultiplier = 1) {
   }
   if (!bestEntry) return null;
 
-  // 100% Meaningful-Token Coverage Guard (verhindert z.B. "Chickenburger" -> "Salat/Gurke")
   if (!hasFullMeaningfulTokenCoverage(segText, bestEntry)) {
     return null;
   }
@@ -2095,7 +2101,6 @@ function resolveFromLexicon(rawInput) {
   const trimmed = rawInput.trim();
   if (!trimmed) return null;
 
-  // Hard-Block 0.0s Fast-Path bei Modifier-, Kompositions- oder Ausschluss-Tokens -> Route direkt an Gemini 2.5 Flash
   if (LEXICON_MODIFIER_BLOCK_REGEX.test(trimmed) || LEXICON_MODIFIER_BLOCK_REGEX.test(foldDiacritics(trimmed))) {
     return null;
   }
@@ -2149,7 +2154,6 @@ function computeDairyFruitSugarSplit(compName, mealTitle, grams, totalSugar, isL
   const hasSweetMixIn = DAIRY_MIXIN_REGEX.test(combinedText) || DAIRY_MIXIN_REGEX.test(combinedFolded);
   const sugarPer100 = grams > 0 ? (totalSugar / grams) * 100 : 0;
 
-  // Gesüßte Milchprodukte / Müsli-Joghurt / Fruchtjoghurt ODER Etikett eines Milchprodukts mit > 6.5g Zucker/100g
   if (isDairyCup && (hasSweetMixIn || (isLabel && sugarPer100 > 6.5))) {
     const intrinsicSugar = Math.min(Math.round(totalSugar), Math.round((grams / 100) * 4.5));
     const addedSugar = Math.max(0, Math.round(totalSugar) - intrinsicSugar);
@@ -2194,7 +2198,7 @@ function reconcileVisionComponents(rawVisionResult) {
     const sSplit = computeDairyFruitSugarSplit(mealTitle, mealTitle, gramsRef, sug, isLabel);
 
     return {
-      mealName: mealTitle,
+      mealName: mealTitle, isNutritionLabel: isLabel,
       kcal: (isLabel || mealIsZeroLight) ? Math.round(rawK) : Math.round(rawK * 0.5 + atwater * 0.5),
       prot: Math.round(p), carbs: Math.round(c), fat: Math.round(f), fiber: Math.round(fib), sugar: Math.round(sug),
       addedSugar: sSplit.addedSugar, naturalSugar: sSplit.naturalSugar, naturalMatrix: sSplit.naturalMatrix,
@@ -2222,7 +2226,6 @@ function reconcileVisionComponents(rawVisionResult) {
       const atwaterRef = p * 4 + c * 4 + f * 9 + fib * 2;
       if (!compIsZeroLight && atwaterRef >= 25 && kcal > atwaterRef * 3.4 && kcal < atwaterRef * 4.8) kcal = kcal / 4.184;
     } else {
-      // Vage Butter-/Margarine-Kappung (~3g pro Brötchenhälfte, max 12g gesamt bei "etwas/dünn Butter")
       if (/\b(?:butter|margarine|maslo)\b/i.test(foldedName) && (hasVagueButterNote || VAGUE_BUTTER_REGEX.test(foldedName)) && grams > 12) {
         const scale = 12 / grams;
         grams = 12;
@@ -2258,20 +2261,11 @@ function reconcileVisionComponents(rawVisionResult) {
     const strippedBaseName = name.replace(/\s*\(\d+\s*(?:g|ml)\)/gi, '').trim();
     return {
       name: `${strippedBaseName} (${grams}g)`,
-      grams,
-      kcal: rKcal,
-      prot: rProt,
-      carbs: rCarbs,
-      fat: rFat,
-      fiber: rFiber,
-      sugar: rSugar,
-      addedSugar: sSplit.addedSugar,
-      naturalSugar: sSplit.naturalSugar,
-      naturalMatrix: sSplit.naturalMatrix
+      grams, kcal: rKcal, prot: rProt, carbs: rCarbs, fat: rFat, fiber: rFiber, sugar: rSugar,
+      addedSugar: sSplit.addedSugar, naturalSugar: sSplit.naturalSugar, naturalMatrix: sSplit.naturalMatrix
     };
   });
 
-  // QA Guard Upgrade 4: Bei isNutritionLabel === true und vorhandenen Top-Level-Labelwerten haben gedruckte Top-Level-Werte Vorrang
   if (hasTopLevelLabelMacros) {
     const lblP = Math.round(Math.max(0, numOr(topProtRaw, reconciled[0].prot)));
     const lblC = Math.round(Math.max(0, numOr(topCarbsRaw, reconciled[0].carbs)));
@@ -2287,52 +2281,257 @@ function reconcileVisionComponents(rawVisionResult) {
     const lblSplit = computeDairyFruitSugarSplit(mealTitle, mealTitle, totalGrams, lblSug, true);
 
     if (reconciled.length === 1) {
-      reconciled[0].kcal = lblKcal;
-      reconciled[0].prot = lblP;
-      reconciled[0].carbs = lblC;
-      reconciled[0].fat = lblF;
-      reconciled[0].fiber = lblFib;
-      reconciled[0].sugar = lblSug;
-      reconciled[0].addedSugar = lblSplit.addedSugar;
-      reconciled[0].naturalSugar = lblSplit.naturalSugar;
+      reconciled[0].kcal = lblKcal; reconciled[0].prot = lblP; reconciled[0].carbs = lblC;
+      reconciled[0].fat = lblF; reconciled[0].fiber = lblFib; reconciled[0].sugar = lblSug;
+      reconciled[0].addedSugar = lblSplit.addedSugar; reconciled[0].naturalSugar = lblSplit.naturalSugar;
       reconciled[0].naturalMatrix = lblSplit.naturalMatrix;
     }
 
     return {
-      mealName: mealTitle || reconciled.map(r => r.name).join(' + '),
+      mealName: mealTitle || reconciled.map(r => r.name).join(' + '), isNutritionLabel: true,
       kcal: lblKcal, prot: lblP, carbs: lblC, fat: lblF, fiber: lblFib, sugar: lblSug,
       addedSugar: lblSplit.addedSugar, naturalSugar: lblSplit.naturalSugar, naturalMatrix: lblSplit.naturalMatrix,
-      components: reconciled,
-      source: 'Nährwert-Etikett (Ground Truth)'
+      components: reconciled, source: 'Nährwert-Etikett (Ground Truth)'
     };
   }
 
-  // Deterministic Bottom-Up Component Sync für alle Multi-Komponenten-Analysen
   const totals = reconciled.reduce((acc, item) => {
-    acc.kcal += item.kcal;
-    acc.prot += item.prot;
-    acc.carbs += item.carbs;
-    acc.fat += item.fat;
-    acc.fiber += item.fiber;
-    acc.sugar += item.sugar;
-    acc.addedSugar += numOr(item.addedSugar, 0);
-    acc.naturalSugar += numOr(item.naturalSugar, 0);
+    acc.kcal += item.kcal; acc.prot += item.prot; acc.carbs += item.carbs; acc.fat += item.fat;
+    acc.fiber += item.fiber; acc.sugar += item.sugar; acc.addedSugar += numOr(item.addedSugar, 0); acc.naturalSugar += numOr(item.naturalSugar, 0);
     return acc;
   }, { kcal: 0, prot: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, addedSugar: 0, naturalSugar: 0 });
 
   return {
-    mealName: mealTitle || reconciled.map(r => r.name).join(' + '),
-    kcal: Math.round(totals.kcal),
-    prot: Math.round(totals.prot),
-    carbs: Math.round(totals.carbs),
-    fat: Math.round(totals.fat),
-    fiber: Math.round(totals.fiber),
+    mealName: mealTitle || reconciled.map(r => r.name).join(' + '), isNutritionLabel: isLabel,
+    kcal: Math.round(totals.kcal), prot: Math.round(totals.prot), carbs: Math.round(totals.carbs),
+    fat: Math.round(totals.fat), fiber: Math.round(totals.fiber),
     sugar: Math.min(Math.round(totals.carbs), Math.round(totals.sugar)),
-    addedSugar: Math.round(totals.addedSugar),
-    naturalSugar: Math.round(totals.naturalSugar),
+    addedSugar: Math.round(totals.addedSugar), naturalSugar: Math.round(totals.naturalSugar),
     components: reconciled,
     source: isLabel ? 'Nährwert-Etikett (Ground Truth)' : (rawVisionResult.source || '3D Vision Rigor')
   };
+}
+
+function buildMicroRefinementSpecs(baseSnap) {
+  if (!baseSnap || baseSnap.isNutritionLabel || String(baseSnap.source || '').includes('Nährwert-Etikett') || numOr(baseSnap.kcal, 0) <= 15) {
+    return [];
+  }
+  const isPL = state && state.lang === 'pl';
+  const comps = Array.isArray(baseSnap.components) ? baseSnap.components : [];
+  const fullCorpus = foldDiacritics(`${baseSnap.mealName || ''} ${comps.map(c => c.name || '').join(' ')}`);
+  const pills = [];
+
+  // 1. Butter / Spread Pill
+  const butterComps = comps.filter(c => /\b(?:butter|margarine|maslo)\b/i.test(foldDiacritics(c.name)));
+  const hasBread = /\b(?:brotchen|brot|semmel|toast|bulka|chleb|kanapka|kajzerka|baguette)\b/i.test(fullCorpus);
+  if (butterComps.length > 0) {
+    const bKcal = Math.max(10, Math.round(butterComps.reduce((s, c) => s + numOr(c.kcal, 0), 0)));
+    pills.push({ id: 'no_butter', label: isPL ? `🚫 Bez masła (-${bKcal} kcal)` : `🚫 Ohne Butter (-${bKcal} kcal)` });
+  } else if (hasBread) {
+    pills.push({ id: 'add_butter', label: isPL ? `🧈 + Cienko masło (+74 kcal)` : `🧈 + Dünn Butter (+74 kcal)` });
+  }
+
+  // 2. Cooking Method Pill (Airfryer/Ofen vs. Pfannenöl)
+  const oilComps = comps.filter(c => /\b(?:olivenol|rapsol|speiseol|bratfett|bratol|kochfett|pfannenol|ol|olej|oliwa)\b/i.test(foldDiacritics(c.name)));
+  const friedComps = comps.filter(c => /\b(?:pommes|kroketten|schnitzel|schabowy|nuggets|bratkartoffeln|frytki|kotlet|gebraten|smaz\w*|paniert)\b/i.test(foldDiacritics(c.name)));
+  const savoryPanFood = /\b(?:hahnchen|pute|fleisch|rind|schwein|lachs|fisch|ei|eier|ruhrei|spiegelei|gemuse|brokkoli|kurczak|indyk|mieso|wolowina|losos|ryba|jaj\w*|warzywa)\b/i.test(fullCorpus);
+
+  if (oilComps.length > 0 || friedComps.length > 0) {
+    const estSave = oilComps.length > 0
+      ? Math.max(15, Math.round(oilComps.reduce((s, c) => s + numOr(c.kcal, 0), 0)))
+      : Math.max(25, Math.round(friedComps.reduce((s, c) => s + Math.round(numOr(c.fat, 0) * 0.35) * 9, 0)));
+    pills.push({ id: 'airfryer', label: isPL ? `💨 Airfryer / Piekarnik (-${estSave} kcal)` : `💨 Airfryer / Ofen (-${estSave} kcal)` });
+  } else if (savoryPanFood) {
+    pills.push({ id: 'add_oil', label: isPL ? `🍳 + Olej z patelni 5g (+45 kcal)` : `🍳 + Pfannenöl 5g (+45 kcal)` });
+  }
+
+  // 3. Sauce / Dressing Pill
+  const sauceComps = comps.filter(c => /\b(?:sosse|sose|sauce|dressing|mayo|mayonnaise|ketchup|remoulade|sos|majonez|tzatziki|dip)\b/i.test(foldDiacritics(c.name)));
+  if (sauceComps.length > 0) {
+    const sKcal = Math.max(10, Math.round(sauceComps.reduce((s, c) => s + numOr(c.kcal, 0), 0)));
+    pills.push({ id: 'no_sauce', group: 'sauce', label: isPL ? `🚫 Bez sosu (-${sKcal} kcal)` : `🚫 Ohne Soße (-${sKcal} kcal)` });
+    pills.push({ id: 'half_sauce', group: 'sauce', label: isPL ? `🥄 Pół sosu (-${Math.round(sKcal / 2)} kcal)` : `🥄 Halbe Soße (-${Math.round(sKcal / 2)} kcal)` });
+  }
+
+  // 4. Dairy / Coffee Milk Swap Pill
+  const milkComps = comps.filter(c => numOr(c.grams, 0) >= 40 && /\b(?:milch|kuhmilch|vollmilch|hafermilch|latte|cappuccino|milchkaffee|mleko|kawa z mlekiem)\b/i.test(foldDiacritics(c.name)));
+  if (milkComps.length > 0 && pills.length < 4) {
+    pills.push({ id: 'milk_lowfat', group: 'milk', label: isPL ? `🥛 Mleko 1,5%` : `🥛 1,5% Fettarm` });
+    pills.push({ id: 'milk_oat', group: 'milk', label: isPL ? `🌾 Mleko owsiane` : `🌾 Hafermilch` });
+  }
+
+  // 5. Dry vs. Cooked Grain Guard (Text-only scans without photo)
+  const grainComps = comps.filter(c => /\b(?:reis|basmatireis|jasminreis|nudeln|pasta|spaghetti|ryz|makaron)\b/i.test(foldDiacritics(c.name)));
+  if (!baseSnap._hadPhoto && grainComps.length > 0 && pills.length < 5) {
+    pills.push({ id: 'raw_grain_24x', label: isPL ? `⚖️ Waga na sucho (×2.4)` : `⚖️ War Rohgewicht (×2.4)` });
+  }
+
+  return pills.slice(0, 5);
+}
+
+function toggleMicroRefinement(pillId, groupName) {
+  if (!pendingMealAnalysis || !pendingMealAnalysis._baseSnapshot) return;
+  const wasActive = Boolean(activeRefinements[pillId]);
+  if (groupName) {
+    Object.keys(activeRefinements).forEach(k => {
+      if ((groupName === 'sauce' && (k === 'no_sauce' || k === 'half_sauce')) ||
+          (groupName === 'milk' && (k === 'milk_lowfat' || k === 'milk_oat'))) {
+        delete activeRefinements[k];
+      }
+    });
+  }
+  if (wasActive) delete activeRefinements[pillId];
+  else activeRefinements[pillId] = true;
+
+  applyMicroRefinementsAndRender();
+}
+
+function applyMicroRefinementsAndRender() {
+  if (!pendingMealAnalysis || !pendingMealAnalysis._baseSnapshot) return;
+  const base = JSON.parse(JSON.stringify(pendingMealAnalysis._baseSnapshot));
+  let comps = Array.isArray(base.components) && base.components.length > 0
+    ? base.components
+    : [{
+        name: `${base.mealName} (100g)`, grams: 100, kcal: base.kcal, prot: base.prot,
+        carbs: base.carbs, fat: base.fat, fiber: base.fiber, sugar: base.sugar,
+        addedSugar: numOr(base.addedSugar, 0), naturalSugar: numOr(base.naturalSugar, 0)
+      }];
+
+  // 1. Butter toggles
+  if (activeRefinements.no_butter) {
+    comps = comps.filter(c => !/\b(?:butter|margarine|maslo)\b/i.test(foldDiacritics(c.name)));
+  } else if (activeRefinements.add_butter) {
+    comps.push({ name: 'Butter dünn (10g)', grams: 10, kcal: 74, prot: 0, carbs: 0, fat: 8, fiber: 0, sugar: 0, addedSugar: 0, naturalSugar: 0 });
+  }
+
+  // 2. Cooking Method toggles
+  if (activeRefinements.airfryer) {
+    const hadExplicitOil = comps.some(c => /\b(?:olivenol|rapsol|speiseol|bratfett|bratol|kochfett|pfannenol|ol|olej|oliwa)\b/i.test(foldDiacritics(c.name)));
+    if (hadExplicitOil) {
+      comps = comps.filter(c => !/\b(?:olivenol|rapsol|speiseol|bratfett|bratol|kochfett|pfannenol|ol|olej|oliwa)\b/i.test(foldDiacritics(c.name)));
+    } else {
+      comps = comps.map(c => {
+        if (/\b(?:pommes|kroketten|schnitzel|schabowy|nuggets|bratkartoffeln|frytki|kotlet|gebraten|smaz\w*|paniert)\b/i.test(foldDiacritics(c.name))) {
+          const cutFat = Math.round(numOr(c.fat, 0) * 0.35);
+          c.fat = Math.max(1, c.fat - cutFat);
+          c.kcal = Math.max(25, c.kcal - cutFat * 9);
+        }
+        return c;
+      });
+    }
+  } else if (activeRefinements.add_oil) {
+    comps.push({ name: 'Pfannenöl (5g)', grams: 5, kcal: 45, prot: 0, carbs: 0, fat: 5, fiber: 0, sugar: 0, addedSugar: 0, naturalSugar: 0 });
+  }
+
+  // 3. Sauce toggles
+  if (activeRefinements.no_sauce) {
+    comps = comps.filter(c => !/\b(?:sosse|sose|sauce|dressing|mayo|mayonnaise|ketchup|remoulade|sos|majonez|tzatziki|dip)\b/i.test(foldDiacritics(c.name)));
+  } else if (activeRefinements.half_sauce) {
+    comps = comps.map(c => {
+      if (/\b(?:sosse|sose|sauce|dressing|mayo|mayonnaise|ketchup|remoulade|sos|majonez|tzatziki|dip)\b/i.test(foldDiacritics(c.name))) {
+        c.grams = Math.max(1, Math.round(c.grams * 0.5));
+        c.kcal = Math.round(c.kcal * 0.5); c.prot = Math.round(c.prot * 0.5); c.carbs = Math.round(c.carbs * 0.5);
+        c.fat = Math.round(c.fat * 0.5); c.fiber = Math.round(c.fiber * 0.5); c.sugar = Math.round(c.sugar * 0.5);
+        c.addedSugar = Math.round(numOr(c.addedSugar, 0) * 0.5);
+        const baseN = c.name.replace(/\s*\(\d+\s*(?:g|ml)\)/gi, '').trim();
+        c.name = `${baseN} (${c.grams}g)`;
+      }
+      return c;
+    });
+  }
+
+  // 4. Milk Swap toggles
+  if (activeRefinements.milk_lowfat || activeRefinements.milk_oat) {
+    const isOat = Boolean(activeRefinements.milk_oat);
+    comps = comps.map(c => {
+      if (numOr(c.grams, 0) >= 40 && /\b(?:milch|kuhmilch|vollmilch|hafermilch|latte|cappuccino|milchkaffee|mleko|kawa z mlekiem)\b/i.test(foldDiacritics(c.name))) {
+        const g = c.grams; const f = g / 100;
+        c.name = isOat ? `Hafermilch (${g}ml)` : `Milch 1,5% Fett (${g}ml)`;
+        c.kcal = Math.round((isOat ? 44 : 47) * f);
+        c.prot = Math.round((isOat ? 0.8 : 3.4) * f);
+        c.carbs = Math.round((isOat ? 6.8 : 4.8) * f);
+        c.fat = Math.round(1.5 * f);
+        c.fiber = Math.round((isOat ? 0.8 : 0) * f);
+        c.sugar = Math.round((isOat ? 4.2 : 4.8) * f);
+        c.naturalSugar = c.sugar; c.addedSugar = 0;
+      }
+      return c;
+    });
+  }
+
+  // 5. Raw vs Cooked Grain toggle
+  if (activeRefinements.raw_grain_24x) {
+    comps = comps.map(c => {
+      if (/\b(?:reis|basmatireis|jasminreis|nudeln|pasta|spaghetti|ryz|makaron)\b/i.test(foldDiacritics(c.name))) {
+        c.grams = Math.round(c.grams * 2.4);
+        c.kcal = Math.round(c.kcal * 2.4); c.prot = Math.round(c.prot * 2.4); c.carbs = Math.round(c.carbs * 2.4);
+        c.fat = Math.round(c.fat * 2.4); c.fiber = Math.round(c.fiber * 2.4); c.sugar = Math.round(c.sugar * 2.4);
+        const baseN = c.name.replace(/\s*\(\d+\s*(?:g|ml)\)/gi, '').trim();
+        c.name = `${baseN} gekocht (${c.grams}g)`;
+      }
+      return c;
+    });
+  }
+
+  // Clean Zeroed-Component Filtering
+  comps = comps.filter(c => numOr(c.grams, 0) > 0 && (numOr(c.kcal, 0) > 0 || ZERO_LIGHT_REGEX.test(c.name)));
+
+  const totals = comps.reduce((acc, item) => {
+    acc.kcal += numOr(item.kcal, 0); acc.prot += numOr(item.prot, 0); acc.carbs += numOr(item.carbs, 0);
+    acc.fat += numOr(item.fat, 0); acc.fiber += numOr(item.fiber, 0); acc.sugar += numOr(item.sugar, 0);
+    acc.addedSugar += numOr(item.addedSugar, 0); acc.naturalSugar += numOr(item.naturalSugar, 0);
+    return acc;
+  }, { kcal: 0, prot: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, addedSugar: 0, naturalSugar: 0 });
+
+  pendingMealAnalysis.components = comps;
+  pendingMealAnalysis.kcal = Math.round(totals.kcal);
+  pendingMealAnalysis.prot = Math.round(totals.prot);
+  pendingMealAnalysis.carbs = Math.round(totals.carbs);
+  pendingMealAnalysis.fat = Math.round(totals.fat);
+  pendingMealAnalysis.fiber = Math.round(totals.fiber);
+  pendingMealAnalysis.sugar = Math.min(Math.round(totals.carbs), Math.round(totals.sugar));
+  pendingMealAnalysis.addedSugar = Math.round(totals.addedSugar);
+  pendingMealAnalysis.naturalSugar = Math.round(totals.naturalSugar);
+
+  // Live Score-Badge Update
+  const badgeEl = document.getElementById('resSourceBadge');
+  if (badgeEl && typeof computeMealQualityScore === 'function') {
+    const q = computeMealQualityScore(pendingMealAnalysis);
+    badgeEl.className = `inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full border mb-1 ${q.colorClass}`;
+    badgeEl.innerHTML = `<i class="fa-solid fa-award"></i><span>${escapeHTML(pendingMealAnalysis.source || 'KI-Vision')} &bull; Score ${q.grade} (${q.score})</span>`;
+  }
+
+  renderMicroRefinementPillsUI();
+  setPortionScale(currentPortionScale);
+}
+
+function renderMicroRefinementPillsUI() {
+  const sec = document.getElementById('microRefineSection');
+  const lbl = document.getElementById('microRefineLabel');
+  const container = document.getElementById('microRefinePills');
+  if (!sec || !container || !pendingMealAnalysis || !pendingMealAnalysis._baseSnapshot) return;
+
+  const specs = buildMicroRefinementSpecs(pendingMealAnalysis._baseSnapshot);
+  if (specs.length === 0) {
+    sec.classList.add('hidden');
+    container.innerHTML = '';
+    return;
+  }
+
+  if (lbl) {
+    lbl.textContent = (state && state.lang === 'pl') ? '⚡ Szybka korekta (1-klik):' : '⚡ Schnell-Korrektur (1-Klick):';
+  }
+  sec.classList.remove('hidden');
+  container.innerHTML = specs.map(sp => {
+    const isOn = Boolean(activeRefinements[sp.id]);
+    const cls = isOn
+      ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 font-extrabold shadow-sm shadow-emerald-500/20'
+      : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-slate-300 font-semibold';
+    return `<button type="button" onclick="toggleMicroRefinement('${sp.id}', '${sp.group || ''}')" class="px-2.5 py-1 rounded-xl border text-[11px] transition flex items-center gap-1 ${cls}">
+      ${isOn ? '<i class="fa-solid fa-check text-emerald-400 text-[10px]"></i>' : ''}
+      <span>${escapeHTML(sp.label)}</span>
+    </button>`;
+  }).join('');
 }
 
 function setPortionScale(scalePct) {
@@ -2353,6 +2552,17 @@ function setPortionScale(scalePct) {
   setTxt('resFiber', `${Math.round(pendingMealAnalysis.fiber * factor)}g`);
   setTxt('resSugar', `${Math.round(pendingMealAnalysis.sugar * factor)}g`);
 
+  const listEl = document.getElementById('resComponentsList');
+  if (listEl) {
+    listEl.innerHTML = Array.isArray(pendingMealAnalysis.components) && pendingMealAnalysis.components.length > 0
+      ? pendingMealAnalysis.components.map(c => {
+          const sG = Math.max(1, Math.round(numOr(c.grams, 100) * factor));
+          const dispName = factor === 1 ? c.name : c.name.replace(/\((\d+)\s*(g|ml)\)/i, `(${sG}$2)`);
+          return `<div class="flex items-center justify-between bg-slate-950/60 px-2.5 py-1.5 rounded-xl border border-slate-800/80"><span class="font-medium text-slate-200">${escapeHTML(dispName)}</span><span class="text-[11px] text-emerald-300 font-bold">${Math.round(c.kcal * factor)} kcal &bull; ${Math.round(c.prot * factor)}P/${Math.round(c.carbs * factor)}C/${Math.round(c.fat * factor)}F</span></div>`;
+        }).join('')
+      : '';
+  }
+
   const breakdownEl = document.getElementById('resSugarBreakdown');
   if (breakdownEl) {
     const natS = Math.round(numOr(pendingMealAnalysis.naturalSugar, 0) * factor);
@@ -2372,13 +2582,16 @@ function setPortionScale(scalePct) {
 
 function showMealResult(analysisObj) {
   if (!analysisObj) return;
+  activeRefinements = {};
+  const snapshot = JSON.parse(JSON.stringify(analysisObj));
+  snapshot._hadPhoto = Boolean(currentMealPhotoBase64);
   pendingMealAnalysis = analysisObj;
+  pendingMealAnalysis._baseSnapshot = snapshot;
   currentPortionScale = 100;
 
   const box = document.getElementById('mealAnalysisResult');
   const titleEl = document.getElementById('resMealTitle');
   const badgeEl = document.getElementById('resSourceBadge');
-  const listEl = document.getElementById('resComponentsList');
 
   if (titleEl) titleEl.textContent = analysisObj.mealName || 'Mahlzeit';
   const q = computeMealQualityScore(analysisObj);
@@ -2386,18 +2599,17 @@ function showMealResult(analysisObj) {
     badgeEl.className = `inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full border mb-1 ${q.colorClass}`;
     badgeEl.innerHTML = `<i class="fa-solid fa-award"></i><span>${escapeHTML(analysisObj.source || 'KI-Vision')} &bull; Score ${q.grade} (${q.score})</span>`;
   }
-  if (listEl) {
-    listEl.innerHTML = Array.isArray(analysisObj.components) && analysisObj.components.length > 0
-      ? analysisObj.components.map(c => `<div class="flex items-center justify-between bg-slate-950/60 px-2.5 py-1.5 rounded-xl border border-slate-800/80"><span class="font-medium text-slate-200">${escapeHTML(c.name)}</span><span class="text-[11px] text-emerald-300 font-bold">${Math.round(c.kcal)} kcal &bull; ${Math.round(c.prot)}P/${Math.round(c.carbs)}C/${Math.round(c.fat)}F</span></div>`).join('')
-      : '';
-  }
 
+  renderMicroRefinementPillsUI();
   setPortionScale(100);
   if (box) box.classList.remove('hidden');
 }
 
 function hideMealResult() {
   pendingMealAnalysis = null;
+  activeRefinements = {};
+  const sec = document.getElementById('microRefineSection');
+  if (sec) sec.classList.add('hidden');
   const box = document.getElementById('mealAnalysisResult');
   if (box) box.classList.add('hidden');
 }
@@ -2429,6 +2641,7 @@ async function handleMealPhotoSelect(event) {
 function clearMealPhoto() {
   abortActiveVisionRequest();
   currentMealPhotoBase64 = null;
+  activeRefinements = {};
   const input = document.getElementById('mealPhotoInput');
   const container = document.getElementById('mealPreviewContainer');
   const img = document.getElementById('mealPreviewImg');
@@ -2452,6 +2665,10 @@ async function triggerMealAnalysis() {
     showToast('Bitte ein Foto aufnehmen oder eine Mahlzeit ins Textfeld eingeben.', 'warning');
     return;
   }
+
+  activeRefinements = {};
+  const sec = document.getElementById('microRefineSection');
+  if (sec) sec.classList.add('hidden');
 
   if (!hasPhoto && userText) {
     const offlineHit = resolveFromLexicon(userText);
@@ -2980,6 +3197,10 @@ function recordRecentScan(mealObj) {
     state.recentScans = [];
   }
 
+  const compsTxt = typeof mealObj.componentsText === 'string'
+    ? mealObj.componentsText
+    : (Array.isArray(mealObj.components) ? mealObj.components.map(c => (c && c.name) || '').join(' ') : '');
+
   const normalizedKey = cleanName.toLowerCase();
   state.recentScans = state.recentScans.filter(item => item && String(item.name || '').trim().toLowerCase() !== normalizedKey);
 
@@ -2993,6 +3214,7 @@ function recordRecentScan(mealObj) {
     sugar: Math.round(numOr(mealObj.sugar, 0)),
     addedSugar: Math.round(numOr(mealObj.addedSugar, 0)),
     naturalSugar: Math.round(numOr(mealObj.naturalSugar, 0)),
+    componentsText: compsTxt,
     source: mealObj.source || 'Zuletzt gescannt',
     ts: Date.now()
   });
@@ -3014,7 +3236,6 @@ function renderSmartHabitChips() {
   const hourNow = new Date().getHours();
   const isMorningWindow = hourNow >= 5 && hourNow <= 11;
 
-  // Stufe A: 14-Tage-Häufigkeits-Miner + Morgen-Priorisierung
   for (let d = 0; d < 14; d++) {
     const iso = getOffsetISO(-d);
     const dayObj = state.days && state.days[iso];
@@ -3034,6 +3255,7 @@ function renderSmartHabitChips() {
           sugar: Math.round(numOr(m.sugar, 0)),
           addedSugar: Math.round(numOr(m.addedSugar, 0)),
           naturalSugar: Math.round(numOr(m.naturalSugar, 0)),
+          componentsText: typeof m.componentsText === 'string' ? m.componentsText : '',
           count: 0,
           morningHits: 0,
           chipKind: 'habit'
@@ -3055,7 +3277,6 @@ function renderSmartHabitChips() {
       return scoreB - scoreA;
     });
 
-  // Stufe B: Persistente "Zuletzt gescannt"-Einträge (sofort ab dem 1. Foto-/Text-Scan inkl. Zero-Getränke!)
   const combined = [];
   const seenKeys = new Set();
 
@@ -3077,7 +3298,6 @@ function renderSmartHabitChips() {
     }
   });
 
-  // Fallback aus einzelnen Tagebuch-Einträgen falls recentScans noch leer ist
   Object.values(freqMap).forEach(entry => {
     const k = entry.name.toLowerCase();
     if (!seenKeys.has(k) && combined.length < 6) {
@@ -3124,6 +3344,7 @@ function logSmartHabit(encodedPayload) {
       sugar: numOr(item.sugar, 0),
       addedSugar: numOr(item.addedSugar, 0),
       naturalSugar: numOr(item.naturalSugar, 0),
+      componentsText: typeof item.componentsText === 'string' ? item.componentsText : '',
       source: item.chipKind === 'habit' ? 'Gewohnheit' : 'Zuletzt gescannt'
     });
   } catch (_) {}
@@ -3140,15 +3361,24 @@ function computeMealQualityScore(mealObj) {
   const fiber = Math.max(0, numOr(mealObj.fiber, 0));
   const sugar = Math.max(0, numOr(mealObj.sugar, 0));
   const addedSugar = numOr(mealObj.addedSugar, -1);
-  const titleLower = String(mealObj.name || mealObj.mealName || '').toLowerCase();
 
+  const rawTitle = String(mealObj.name || mealObj.mealName || '');
+  const rawComps = Array.isArray(mealObj.components)
+    ? mealObj.components.map(c => (c && c.name) || '').join(' ')
+    : (typeof mealObj.componentsText === 'string' ? mealObj.componentsText : '');
+  const combinedRaw = `${rawTitle} ${rawComps}`.trim();
+  const corpus = typeof foldDiacritics === 'function'
+    ? foldDiacritics(combinedRaw)
+    : combinedRaw.toLowerCase();
+
+  // Rule 4A: Zero-Sugar Hydration & Zero-Softdrinks
   if (kcal <= 15 && sugar <= 1) {
     return { grade: 'A', score: 9.8, colorClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
   }
 
   const safeKcal = Math.max(1, kcal);
-  const isNaturalMatrix = /quark|skyr|twarog|joghurt|beeren|apfel|banane|obst|milch|latte|borowki|jablko/.test(titleLower);
-  const effectivePenaltySugar = addedSugar >= 0 ? addedSugar : sugar;
+  const isNaturalMatrix = /quark|skyr|twarog|joghurt|jogurt|beeren|apfel|banane|obst|milch|latte|borowki|jablko/.test(corpus) && !/musli|muesli|knusper|crunch|granola|schoko|stracciatella|sirup/.test(corpus);
+  const effectivePenaltySugar = addedSugar >= 0 ? addedSugar : (isNaturalMatrix ? 0 : sugar);
 
   const protShare = (prot * 4) / safeKcal;
   const fatShare = (fat * 9) / safeKcal;
@@ -3158,13 +3388,44 @@ function computeMealQualityScore(mealObj) {
   points += Math.min(2.2, protShare * 5.2);
   points += Math.min(1.2, (fiber / (safeKcal / 150)) * 0.45);
 
-  if (fatShare > 0.52) {
-    points -= (fatShare - 0.52) * 3.8;
+  // Rule 1: Processed Meat & Fried/Ultra-Processed Penalty (mit Lean Poultry Cold-Cut Guard!)
+  const hasHardProcessedMeatOrFried = /\b(?:lyoner|fleischwurst|teewurst|mettwurst|leberwurst|salami|leberkase|leberkaese|bratwurst|currywurst|mortadella|mortadela|speck|bacon|bockwurst|wiener|parowki|kielbasa|boczek|salam\w*|pasztet\w*|frittiert\w*|pommes|nuggets|frytki|chips|chipsy)\b/i.test(corpus);
+  const hasGenericColdCutWord = /\b(?:aufschnitt|wedlina|wurst)\b/i.test(corpus);
+  const isLeanPoultryBreast = /\b(?:putenbrust|hahnchenbrust|haehnchenbrust|huhnerbrust|huehnerbrust|piers|indyk)\b/i.test(corpus);
+
+  if (hasHardProcessedMeatOrFried || (hasGenericColdCutWord && !isLeanPoultryBreast)) {
+    let procPenalty = (fat >= 25 || kcal >= 600) ? 1.7 : 1.4;
+    if (protShare >= 0.30 && fiber >= 8) {
+      procPenalty = 1.2;
+    }
+    points -= procPenalty;
   }
 
+  // Rule 2: High Fat-Share & Saturated/Spread Density Dampener
+  const hasHealthyWholeFat = /\b(?:lachs|losos|makrele|hering|avocado|awokado|mandeln|walnusse|nusse|orzechy|migdaly|olivenol|oliwa)\b/i.test(corpus);
+  const isHealthyFatException = hasHealthyWholeFat && !hasHardProcessedMeatOrFried && (kcal < 350 || /\b(?:lachs|losos|avocado|awokado)\b/i.test(corpus));
+
+  if (!isHealthyFatException) {
+    if (kcal >= 450 && (fatShare > 0.42 || (fat >= 38 && protShare < 0.22))) {
+      const fatDensityPenalty = Math.min(
+        1.6,
+        Math.max(0.8, Math.max(0, fatShare - 0.38) * 4.5 + (fat >= 38 && protShare < 0.22 ? 0.55 : 0))
+      );
+      points -= fatDensityPenalty;
+    } else if (fatShare > 0.52) {
+      points -= (fatShare - 0.52) * 3.8;
+    }
+  }
+
+  // Added Sugar Penalty
   if (sugarShare > 0.25) {
     const penaltyFactor = (isNaturalMatrix && addedSugar < 0) ? 1.1 : 4.0;
     points -= (sugarShare - 0.25) * penaltyFactor;
+  }
+
+  // Rule 3: Calorie-Load Ceiling for Low-Micronutrient Heavy Meals
+  if (kcal >= 850 && fiber < 6 && protShare < 0.22) {
+    points = Math.min(points, 6.2);
   }
 
   const clamped = Math.max(1.0, Math.min(10.0, Math.round(points * 10) / 10));
@@ -3244,23 +3505,18 @@ function computeAndRenderWeeklyBankV2() {
     }
   }
 
-  // Non-Punitive 4-Zone Progress Bar Colors (null Alarm-Rot!)
   if (barEl) {
     const ratio = todayKcal / dailyTarget;
     const widthPct = Math.min(100, Math.round(ratio * 100));
     barEl.style.width = `${widthPct}%`;
 
     if (ratio <= 1.0) {
-      // Zone 1: Zielbereich (Emerald / Teal)
       barEl.className = 'h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500';
     } else if (isBufferedByWeek) {
-      // Zone 2: Vollständig vom Wochenpuffer geschützt (Teal / Cyan)
       barEl.className = 'h-full rounded-full bg-gradient-to-r from-teal-400 to-cyan-400 transition-all duration-500';
     } else if (ratio <= 1.10) {
-      // Zone 3: Leichtes Plus bis +10% (Ruhiges Amber / Slate)
       barEl.className = 'h-full rounded-full bg-gradient-to-r from-amber-400 to-slate-400 transition-all duration-500';
     } else {
-      // Zone 4: > +10% (Gedämpftes Amber / Indigo — kein Alarm-Rot)
       barEl.className = 'h-full rounded-full bg-gradient-to-r from-amber-400 to-indigo-400 transition-all duration-500';
     }
   }
@@ -3706,6 +3962,9 @@ function addMealEntry(customEntry) {
     entryData = customEntry;
   } else if (pendingMealAnalysis) {
     const factor = currentPortionScale / 100;
+    const compsTxt = Array.isArray(pendingMealAnalysis.components)
+      ? pendingMealAnalysis.components.map(c => (c && c.name) || '').join(' ')
+      : '';
     entryData = {
       name: currentPortionScale !== 100
         ? `${pendingMealAnalysis.mealName} (${currentPortionScale}%)`
@@ -3718,6 +3977,7 @@ function addMealEntry(customEntry) {
       sugar: Math.round(pendingMealAnalysis.sugar * factor),
       addedSugar: Math.round(numOr(pendingMealAnalysis.addedSugar, 0) * factor),
       naturalSugar: Math.round(numOr(pendingMealAnalysis.naturalSugar, 0) * factor),
+      componentsText: compsTxt,
       source: pendingMealAnalysis.source || '3D Vision'
     };
   }
@@ -3740,6 +4000,7 @@ function addMealEntry(customEntry) {
     sugar: Math.round(numOr(entryData.sugar, 0)),
     addedSugar: Math.round(numOr(entryData.addedSugar, 0)),
     naturalSugar: Math.round(numOr(entryData.naturalSugar, 0)),
+    componentsText: typeof entryData.componentsText === 'string' ? entryData.componentsText : '',
     source: entryData.source || 'Tagebuch'
   };
 
@@ -3870,7 +4131,7 @@ function renderDiaryUI() {
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[10px] font-mono text-slate-400">${escapeHTML(m.time || '--:--')}</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${q.colorClass}">Score ${q.grade}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${q.colorClass}">Score ${q.grade} (${q.score})</span>
                 <span class="text-[10px] text-slate-400">${escapeHTML(m.source || '')}</span>
               </div>
               <p class="text-xs sm:text-sm font-bold text-white truncate mt-0.5">${escapeHTML(m.name)}</p>
@@ -4300,9 +4561,6 @@ function checkUrlOnboardingParams() {
   } catch (_) {}
 }
 
-// ============================================================================
-// BOOTSTRAP INITIALIZATION
-// ============================================================================
 document.addEventListener('DOMContentLoaded', () => {
   loadState();
   checkUrlOnboardingParams();
